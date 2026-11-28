@@ -3,10 +3,11 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import path from "path";
+import { getMigrationsDatabaseUrl, getRuntimeDatabaseUrl } from "./dbConfig";
 import { InsertUser, users, subscriptions, payments, hallWaitlist, accountTokens, securityEvents, loginAttempts, betaFeedback, medicalRoleChangeRequests, medicalRoleReviews, hospitals, services, serviceMembers, serviceInvitations, joinRequests, patients, patientTasks, alerts, serviceMessages, activityLog, careDecisionProposals, guards, guardMembers, guardAssignments, releves, consultations, clinicalNotes, vitalSigns, observations, rotations, competences, procedures, personalPatients, personalNotes, personalTasks, personalVitals, personalObservations } from "../drizzle/schema";
 import { patientGivenNameAbbreviation, patientInitials } from "../shared/patientIdentity";
 
-const DATABASE_URL = process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/pulseboard";
+const DATABASE_URL = getRuntimeDatabaseUrl();
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -21,10 +22,12 @@ export function getDb() {
 export async function runMigrations() {
   try {
     const migrationsFolder = path.join(process.cwd(), "drizzle", "migrations");
-    const migrationClient = postgres(DATABASE_URL, { max: 1 });
-    const db = drizzle(migrationClient);
-    await migrate(db, { migrationsFolder });
-    await migrationClient.end();
+    const migrationClient = postgres(getMigrationsDatabaseUrl(), { max: 1 });
+    try {
+      await migrate(drizzle(migrationClient), { migrationsFolder });
+    } finally {
+      await migrationClient.end();
+    }
     console.log("[PulseBoard] Migrations PostgreSQL appliquées ✓");
   } catch (err) {
     console.warn("[PulseBoard] Migrations non disponibles:", (err as Error).message);
