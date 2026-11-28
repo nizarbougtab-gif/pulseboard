@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, boolean, timestamp, real } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, timestamp, real, index, uniqueIndex, check } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 const now = () => sql`now()`;
@@ -56,7 +56,9 @@ export const payments = pgTable("payments", {
   providerTransactionId: text("providerTransactionId"),
   paidAt: timestamp("paidAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => [
+  index("payments_user").using("btree", table.userId.asc().nullsLast().op("int4_ops"), table.createdAt.asc().nullsLast().op("int4_ops")),
+]);
 
 export const hallWaitlist = pgTable("hall_waitlist", {
   id: serial("id").primaryKey(),
@@ -78,7 +80,9 @@ export const accountTokens = pgTable("account_tokens", {
   expiresAt: timestamp("expiresAt").notNull(),
   usedAt: timestamp("usedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => [
+  index("account_tokens_lookup").using("btree", table.tokenHash.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops")),
+]);
 
 export const securityEvents = pgTable("security_events", {
   id: serial("id").primaryKey(),
@@ -95,7 +99,9 @@ export const loginAttempts = pgTable("login_attempts", {
   windowStartedAt: timestamp("window_started_at", { withTimezone: true }).defaultNow().notNull(),
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (table) => [
+  index("login_attempts_updated_at_idx").using("btree", table.updatedAt.asc().nullsLast().op("timestamptz_ops")),
+]);
 
 export const betaFeedback = pgTable("beta_feedback", {
   id: serial("id").primaryKey(),
@@ -104,7 +110,9 @@ export const betaFeedback = pgTable("beta_feedback", {
   rating: integer("rating").notNull(),
   message: text("message").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => [
+  check("beta_feedback_rating_range", sql`(rating >= 1) AND (rating <= 5)`),
+]);
 
 export const medicalRoleChangeRequests = pgTable("medical_role_change_requests", {
   id: serial("id").primaryKey(),
@@ -117,7 +125,9 @@ export const medicalRoleChangeRequests = pgTable("medical_role_change_requests",
   resolutionNote: text("resolutionNote"),
   resolvedAt: timestamp("resolvedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => [
+  index("medical_role_change_user_status").using("btree", table.userId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("int4_ops")),
+]);
 
 export const medicalRoleReviews = pgTable("medical_role_reviews", {
   id: serial("id").primaryKey(),
@@ -130,7 +140,10 @@ export const medicalRoleReviews = pgTable("medical_role_reviews", {
   reviewerMedicalRole: text("reviewerMedicalRole").$type<"resident" | "medecin">().notNull(),
   note: text("note"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => [
+  index("medical_role_reviews_target").using("btree", table.targetUserId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops"), table.serviceId.asc().nullsLast().op("int4_ops"), table.requestId.asc().nullsLast().op("text_ops")),
+  uniqueIndex("medical_role_reviews_unique_reviewer").using("btree", sql`targetUserId`, sql`reviewerId`, sql`serviceId`, sql`reviewKind`, sql`COALESCE("requestId", 0)`),
+]);
 
 export const hospitals = pgTable("hospitals", {
   id: serial("id").primaryKey(),
@@ -183,7 +196,9 @@ export const serviceInvitations = pgTable("service_invitations", {
   usedCount: integer("usedCount").default(0).notNull(),
   revokedAt: timestamp("revokedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => [
+  index("service_invitations_service").using("btree", table.serviceId.asc().nullsLast().op("int4_ops"), table.expiresAt.asc().nullsLast().op("int4_ops")),
+]);
 
 export const patients = pgTable("patients", {
   id: serial("id").primaryKey(),
@@ -283,7 +298,9 @@ export const careDecisionProposals = pgTable("care_decision_proposals", {
   reviewNote: text("reviewNote"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   reviewedAt: timestamp("reviewedAt"),
-});
+}, (table) => [
+  index("care_decision_service_status_idx").using("btree", table.serviceId.asc().nullsLast().op("int4_ops"), table.status.asc().nullsLast().op("int4_ops")),
+]);
 
 export const releves = pgTable("releves", {
   id: serial("id").primaryKey(),
@@ -388,7 +405,10 @@ export const observations = pgTable("observations", {
   category: text("obsCategory").$type<"clinique" | "infirmier" | "evolution" | "autre">().default("clinique"),
   createdById: integer("createdById").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+}, (table) => [
+  index("observations_consultation_created").using("btree", table.consultationId.asc().nullsLast().op("timestamp_ops"), table.createdAt.asc().nullsLast().op("int4_ops")),
+  index("observations_patient_created").using("btree", table.patientId.asc().nullsLast().op("int4_ops"), table.createdAt.asc().nullsLast().op("timestamp_ops")),
+]);
 
 export const rotations = pgTable("rotations", {
   id: serial("id").primaryKey(),
@@ -425,7 +445,9 @@ export const personalPatients = pgTable("personal_patients", {
   discharged: boolean("discharged").default(false),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+}, (table) => [
+  check("personal_patients_age_range", sql`(age IS NULL) OR ((age >= 0) AND (age <= 130))`),
+]);
 
 export const personalNotes = pgTable("personal_notes", {
   id: serial("id").primaryKey(),
