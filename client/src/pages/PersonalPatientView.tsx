@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ArrowLeft, FileText, ListChecks, Heart, Eye, Plus, CheckCircle, Clock, Lock } from "lucide-react";
+import { ArrowLeft, FileText, ListChecks, Heart, Eye, Plus, CheckCircle, Clock, Lock, Pencil } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 
 type Tab = "notes" | "taches" | "vitaux" | "obs";
@@ -22,6 +22,8 @@ export default function PersonalPatientView() {
   const [showTaskDialog, setShowTaskDialog] = useState(false);
   const [showVitalsDialog, setShowVitalsDialog] = useState(false);
   const [showObsDialog, setShowObsDialog] = useState(false);
+  const [correctionTarget, setCorrectionTarget] = useState<null | { kind: "vitals" | "observation"; id: number; createdAt: Date | string }>(null);
+  const [correctionForm, setCorrectionForm] = useState({ correctedText: "", reason: "" });
 
   const [noteForm, setNoteForm] = useState({ type: "dar" as "dar" | "soap" | "libre", content: "" });
   const [taskForm, setTaskForm] = useState({ title: "", description: "", priority: "medium" as "low" | "medium" | "high" | "urgent" });
@@ -34,6 +36,7 @@ export default function PersonalPatientView() {
   const { data: tasks = [] } = trpc.personalPatients.tasks.useQuery({ personalPatientId: patientId });
   const { data: vitals = [] } = trpc.personalPatients.vitals.useQuery({ personalPatientId: patientId });
   const { data: observations = [] } = trpc.personalPatients.observations.useQuery({ personalPatientId: patientId });
+  const { data: corrections = [] } = trpc.personalPatients.corrections.useQuery({ personalPatientId: patientId });
 
   const addNote = trpc.personalPatients.addNote.useMutation({
     onSuccess: () => { utils.personalPatients.notes.invalidate(); setShowNoteDialog(false); setNoteForm({ type: "dar", content: "" }); toast.success("Note ajoutée"); },
@@ -52,6 +55,15 @@ export default function PersonalPatientView() {
   });
   const addObs = trpc.personalPatients.addObservation.useMutation({
     onSuccess: () => { utils.personalPatients.observations.invalidate(); setShowObsDialog(false); setObsForm({ content: "", category: "clinique" }); toast.success("Observation ajoutée"); },
+  });
+  const addCorrection = trpc.personalPatients.addCorrection.useMutation({
+    onSuccess: () => {
+      utils.personalPatients.corrections.invalidate();
+      setCorrectionTarget(null);
+      setCorrectionForm({ correctedText: "", reason: "" });
+      toast.success("Correction datée enregistrée ; l’entrée originale est conservée");
+    },
+    onError: error => toast.error(error.message),
   });
   const updateStatus = trpc.personalPatients.update.useMutation({
     onSuccess: () => { utils.personalPatients.get.invalidate(); toast.success("Statut mis à jour"); },
@@ -177,6 +189,17 @@ export default function PersonalPatientView() {
                   {v.gcs && <span>🧠 GCS {v.gcs}</span>}
                 </div>
                 {v.notes && <p className="text-xs text-muted-foreground mt-2">{v.notes}</p>}
+                {corrections.filter(c => c.targetType === "vitals" && c.targetId === v.id).map(c => (
+                  <div key={c.id} className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
+                    <p className="font-semibold">Correction · {new Date(c.createdAt).toLocaleString("fr-FR")}</p>
+                    <p className="mt-1 whitespace-pre-wrap">{c.correctedContent}</p>
+                    <p className="mt-1 text-muted-foreground">Motif : {c.reason}</p>
+                  </div>
+                ))}
+                <button type="button" onClick={() => { setCorrectionTarget({ kind: "vitals", id: v.id, createdAt: v.recordedAt }); setCorrectionForm({ correctedText: "", reason: "" }); }}
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[var(--pulseboard-green)]">
+                  <Pencil className="w-3.5 h-3.5" /> Ajouter une correction
+                </button>
               </div>
             ))}
           </>
@@ -196,6 +219,17 @@ export default function PersonalPatientView() {
                   <span className="text-[10px] text-muted-foreground">{new Date(o.createdAt).toLocaleDateString("fr-FR")}</span>
                 </div>
                 <p className="text-sm whitespace-pre-wrap">{o.content}</p>
+                {corrections.filter(c => c.targetType === "observation" && c.targetId === o.id).map(c => (
+                  <div key={c.id} className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
+                    <p className="font-semibold">Correction · {new Date(c.createdAt).toLocaleString("fr-FR")}</p>
+                    <p className="mt-1 whitespace-pre-wrap">{c.correctedContent}</p>
+                    <p className="mt-1 text-muted-foreground">Motif : {c.reason}</p>
+                  </div>
+                ))}
+                <button type="button" onClick={() => { setCorrectionTarget({ kind: "observation", id: o.id, createdAt: o.createdAt }); setCorrectionForm({ correctedText: "", reason: "" }); }}
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[var(--pulseboard-green)]">
+                  <Pencil className="w-3.5 h-3.5" /> Ajouter une correction
+                </button>
               </div>
             ))}
           </>
@@ -304,6 +338,41 @@ export default function PersonalPatientView() {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowObsDialog(false)}>Annuler</Button>
             <Button className="bg-[var(--pulseboard-green)] text-white" disabled={!obsForm.content.trim()} onClick={() => addObs.mutate({ personalPatientId: patientId, ...obsForm })}>Ajouter</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={correctionTarget !== null} onOpenChange={open => { if (!open) setCorrectionTarget(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Ajouter une correction datée</DialogTitle></DialogHeader>
+          <p className="text-xs text-muted-foreground">
+            {correctionTarget?.kind === "vitals" ? "Correction du relevé de constantes" : "Correction de l’observation"} #{correctionTarget?.id} du {correctionTarget ? new Date(correctionTarget.createdAt).toLocaleString("fr-FR") : ""}. L’entrée originale sera conservée ; la correction sera affichée avec elle.
+          </p>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="correction-text" className="text-xs">Texte ou valeur corrigée *</Label>
+              <Textarea id="correction-text" value={correctionForm.correctedText} onChange={e => setCorrectionForm(form => ({ ...form, correctedText: e.target.value }))} rows={3} placeholder="Saisir la correction exacte" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="correction-reason" className="text-xs">Motif de la correction *</Label>
+              <Textarea id="correction-reason" value={correctionForm.reason} onChange={e => setCorrectionForm(form => ({ ...form, reason: e.target.value }))} rows={2} placeholder="Ex. erreur de saisie" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCorrectionTarget(null)}>Annuler</Button>
+            <Button disabled={!correctionForm.correctedText.trim() || !correctionForm.reason.trim() || addCorrection.isPending}
+              onClick={() => {
+                if (!correctionTarget) return;
+                addCorrection.mutate({
+                  personalPatientId: patientId,
+                  targetType: correctionTarget.kind,
+                  targetId: correctionTarget.id,
+                  correctedContent: correctionForm.correctedText.trim(),
+                  reason: correctionForm.reason.trim(),
+                });
+              }}>
+              Enregistrer la correction
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

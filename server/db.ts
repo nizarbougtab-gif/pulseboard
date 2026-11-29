@@ -4,7 +4,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import path from "path";
 import { getMigrationsDatabaseUrl, getRuntimeDatabaseUrl } from "./dbConfig";
-import { InsertUser, users, subscriptions, payments, hallWaitlist, accountTokens, securityEvents, loginAttempts, betaFeedback, medicalRoleChangeRequests, medicalRoleReviews, hospitals, services, serviceMembers, serviceInvitations, joinRequests, patients, patientTasks, alerts, serviceMessages, activityLog, careDecisionProposals, guards, guardMembers, guardAssignments, releves, consultations, clinicalNotes, vitalSigns, observations, rotations, competences, procedures, personalPatients, personalNotes, personalTasks, personalVitals, personalObservations } from "../drizzle/schema";
+import { InsertUser, users, subscriptions, payments, hallWaitlist, accountTokens, securityEvents, loginAttempts, betaFeedback, medicalRoleChangeRequests, medicalRoleReviews, hospitals, services, serviceMembers, serviceInvitations, joinRequests, patients, patientTasks, alerts, serviceMessages, activityLog, careDecisionProposals, guards, guardMembers, guardAssignments, releves, consultations, clinicalNotes, vitalSigns, observations, rotations, competences, procedures, personalPatients, personalNotes, personalTasks, personalVitals, personalObservations, personalRecordCorrections } from "../drizzle/schema";
 import { patientGivenNameAbbreviation, patientInitials } from "../shared/patientIdentity";
 
 const DATABASE_URL = getRuntimeDatabaseUrl();
@@ -1397,5 +1397,28 @@ export async function getPersonalObservations(personalPatientId: number, userId:
 export async function createPersonalObservation(data: { userId: number; personalPatientId: number; content: string; category?: "clinique" | "infirmier" | "evolution" | "autre" }) {
   const db = getDb();
   const [{ id }] = await db.insert(personalObservations).values(data).returning({ id: personalObservations.id });
+  return id;
+}
+
+export async function getPersonalRecordCorrections(personalPatientId: number, userId: number) {
+  const db = getDb();
+  return db.select().from(personalRecordCorrections)
+    .where(and(eq(personalRecordCorrections.personalPatientId, personalPatientId), eq(personalRecordCorrections.userId, userId)))
+    .orderBy(asc(personalRecordCorrections.createdAt));
+}
+
+export async function createPersonalRecordCorrection(data: {
+  userId: number; personalPatientId: number; targetType: "vitals" | "observation"; targetId: number; correctedContent: string; reason: string;
+}) {
+  const db = getDb();
+  const targetExists = data.targetType === "vitals"
+    ? (await db.select({ id: personalVitals.id }).from(personalVitals).where(and(
+      eq(personalVitals.id, data.targetId), eq(personalVitals.personalPatientId, data.personalPatientId), eq(personalVitals.userId, data.userId),
+    )).limit(1)).length > 0
+    : (await db.select({ id: personalObservations.id }).from(personalObservations).where(and(
+      eq(personalObservations.id, data.targetId), eq(personalObservations.personalPatientId, data.personalPatientId), eq(personalObservations.userId, data.userId),
+    )).limit(1)).length > 0;
+  if (!targetExists) return null;
+  const [{ id }] = await db.insert(personalRecordCorrections).values(data).returning({ id: personalRecordCorrections.id });
   return id;
 }

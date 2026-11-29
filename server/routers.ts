@@ -1717,6 +1717,10 @@ export const appRouter = router({
     observations: protectedProcedure.input(z.object({ personalPatientId: z.number() })).query(async ({ ctx, input }) => {
       return db.getPersonalObservations(input.personalPatientId, ctx.user.id);
     }),
+    corrections: protectedProcedure.input(z.object({ personalPatientId: z.number() })).query(async ({ ctx, input }) => {
+      await requirePersonalPatient(input.personalPatientId, ctx.user.id);
+      return db.getPersonalRecordCorrections(input.personalPatientId, ctx.user.id);
+    }),
     addObservation: protectedProcedure.input(z.object({
       personalPatientId: z.number(),
       content: z.string().min(1),
@@ -1724,6 +1728,18 @@ export const appRouter = router({
     })).mutation(async ({ ctx, input }) => {
       await requirePersonalPatient(input.personalPatientId, ctx.user.id);
       return db.createPersonalObservation({ ...input, userId: ctx.user.id });
+    }),
+    addCorrection: protectedProcedure.input(z.object({
+      personalPatientId: z.number(),
+      targetType: z.enum(["vitals", "observation"]),
+      targetId: z.number().int().positive(),
+      correctedContent: z.string().trim().min(1).max(3000),
+      reason: z.string().trim().min(1).max(1000),
+    })).mutation(async ({ ctx, input }) => {
+      await requirePersonalPatient(input.personalPatientId, ctx.user.id);
+      const id = await db.createPersonalRecordCorrection({ ...input, userId: ctx.user.id });
+      if (!id) throw new TRPCError({ code: "NOT_FOUND", message: "L’entrée à corriger est introuvable." });
+      return { id };
     }),
   }),
 });

@@ -494,6 +494,20 @@ export const personalObservations = pgTable("personal_observations", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export const personalRecordCorrections = pgTable("personal_record_corrections", {
+  id: serial("id").primaryKey(),
+  personalPatientId: integer("personalPatientId").notNull(),
+  userId: integer("userId").notNull(),
+  targetType: text("targetType").$type<"vitals" | "observation">().notNull(),
+  targetId: integer("targetId").notNull(),
+  correctedContent: text("correctedContent").notNull(),
+  reason: text("reason").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => [
+  index("personal_record_corrections_target_idx").on(table.userId, table.personalPatientId, table.targetType, table.targetId),
+  check("personal_record_corrections_target_type", sql`${table.targetType} IN ('vitals', 'observation')`),
+]);
+
 export const competences = pgTable("competences", {
   id: serial("id").primaryKey(),
   userId: integer("userId").notNull(),
