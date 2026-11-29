@@ -9,7 +9,6 @@ import { BETA_MODE, HALL_SERVICE_ENABLED } from "./lib/features";
 import { lazy, Suspense } from "react";
 import PwaStatus from "./components/PwaStatus";
 import BetaBanner from "./components/BetaBanner";
-import BetaFeedback from "./components/BetaFeedback";
 
 const Login = lazy(() => import("./pages/Login"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -68,13 +67,12 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="light">
+      <ThemeProvider defaultTheme="light" switchable>
         <TooltipProvider>
           <Toaster />
           <PwaStatus />
           <BetaBanner />
-          <BetaFeedback />
-          <div className={BETA_MODE ? "pt-12" : undefined}>
+          <div className={BETA_MODE ? "beta-offset pt-14 sm:pt-12" : undefined}>
             <Router />
           </div>
         </TooltipProvider>

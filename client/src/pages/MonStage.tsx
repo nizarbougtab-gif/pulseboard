@@ -20,7 +20,8 @@ import { useState } from "react";
 import BottomNav from "@/components/BottomNav";
 import { BETA_MODE } from "@/lib/features";
 
-type StageTab = "apercu" | "rotations" | "competences" | "gestes" | "notes" | "patients";
+type StageTab = "apercu" | "progression" | "notes" | "patients";
+type ProgressTab = "rotations" | "competences" | "gestes";
 
 const CAT_LABELS: Record<string, string> = {
   geste_technique: "Geste technique",
@@ -28,14 +29,6 @@ const CAT_LABELS: Record<string, string> = {
   therapeutique: "Thérapeutique",
   communication: "Communication",
   autre: "Autre",
-};
-
-const CAT_COLORS: Record<string, string> = {
-  geste_technique: "bg-blue-100 text-blue-700",
-  diagnostic: "bg-purple-100 text-purple-700",
-  therapeutique: "bg-green-100 text-green-700",
-  communication: "bg-amber-100 text-amber-700",
-  autre: "bg-gray-100 text-gray-600",
 };
 
 const BETA_SCENARIOS = [
@@ -53,6 +46,7 @@ export default function MonStage() {
   });
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState<StageTab>("apercu");
+  const [activeProgressTab, setActiveProgressTab] = useState<ProgressTab>("rotations");
   const [showRotationDialog, setShowRotationDialog] = useState(false);
   const [showCompDialog, setShowCompDialog] = useState(false);
   const [showProcedureDialog, setShowProcedureDialog] = useState(false);
@@ -121,9 +115,7 @@ export default function MonStage() {
   const tabs = [
     { key: "apercu" as StageTab, label: "Aperçu", icon: BarChart2 },
     { key: "patients" as StageTab, label: "Patients", icon: ListChecks },
-    { key: "rotations" as StageTab, label: "Rotations", icon: Stethoscope },
-    { key: "competences" as StageTab, label: "Compétences", icon: Award },
-    { key: "gestes" as StageTab, label: "Gestes", icon: Activity },
+    { key: "progression" as StageTab, label: "Progression", icon: Award },
     { key: "notes" as StageTab, label: "Notes", icon: FileText },
   ];
 
@@ -147,7 +139,7 @@ export default function MonStage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-violet-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-[var(--pulseboard-green)] flex items-center justify-center">
               <BookOpen className="w-3.5 h-3.5 text-white" />
             </div>
             <span className="font-bold text-sm">Mon carnet de stage</span>
@@ -175,23 +167,23 @@ export default function MonStage() {
         )}
       </div>
 
-      <div className="px-4 pb-3 max-w-2xl mx-auto">
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center shrink-0"><ShieldCheck className="w-4 h-4" /></div>
-          <div><div className="flex items-center gap-1.5 text-xs font-semibold text-violet-900"><Lock className="w-3 h-3" /> Espace personnel et privé</div><p className="text-[11px] text-violet-800/80 mt-0.5">Vos cas sont pseudonymisés et ne sont pas visibles dans le hall collectif du service.</p></div>
+      <div className="px-4 pb-3 max-w-5xl mx-auto w-full">
+        <div className="rounded-xl border border-[var(--pulseboard-green)]/20 bg-[var(--pulseboard-green-light)] p-3 flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg bg-white text-[var(--pulseboard-green)] flex items-center justify-center shrink-0"><ShieldCheck className="w-4 h-4" /></div>
+          <div><div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pulseboard-green-dark)]"><Lock className="w-3.5 h-3.5" /> Espace personnel et privé</div><p className="text-xs text-muted-foreground mt-0.5">Vos cas sont pseudonymisés et ne sont pas visibles dans le Hall collectif du service.</p></div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="px-4 flex gap-1 overflow-x-auto pb-1">
+      <div className="px-4 flex gap-1 overflow-x-auto overscroll-x-contain pb-1 max-w-5xl mx-auto w-full" role="tablist" aria-label="Sections du carnet">
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
               activeTab === tab.key
-                ? "bg-violet-600 text-white"
-                : "bg-white text-muted-foreground border border-border/50 hover:border-violet-300"
+                ? "bg-[var(--pulseboard-green)] text-white"
+                : "bg-white text-muted-foreground border border-border/50 hover:border-[var(--pulseboard-green)]/40"
             }`}
           >
             <tab.icon className="w-3.5 h-3.5" />
@@ -201,19 +193,23 @@ export default function MonStage() {
       </div>
 
       {/* Content */}
-      <div className="p-4 space-y-4 max-w-2xl mx-auto">
+      <div className="p-4 space-y-4 max-w-5xl mx-auto w-full">
 
         {/* APERÇU */}
         {activeTab === "apercu" && (
           <div className="space-y-4">
-            <Button variant="outline" className="w-full" onClick={printPortfolio}><Printer className="w-4 h-4 mr-2" /> Imprimer / enregistrer le portfolio en PDF</Button>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-2 sm:grid-cols-3">
+              <Button className="min-h-11 bg-[var(--pulseboard-green)] text-white" onClick={() => setShowAdmitDialog(true)}><Plus className="w-4 h-4 mr-2" />Ajouter un cas fictif</Button>
+              <Button variant="outline" className="min-h-11" onClick={() => setShowProcedureDialog(true)}><Activity className="w-4 h-4 mr-2" />Documenter un geste</Button>
+              <Button variant="outline" className="min-h-11" onClick={() => setActiveTab("notes")}><FileText className="w-4 h-4 mr-2" />Voir mes notes</Button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               {[
-                { label: "Notes écrites", value: stats?.notes ?? 0, icon: FileText, color: "text-blue-600", bg: "bg-blue-50" },
+                { label: "Notes écrites", value: stats?.notes ?? 0, icon: FileText, color: "text-[var(--pulseboard-green)]", bg: "bg-[var(--pulseboard-green-light)]" },
                 { label: "Tâches créées", value: stats?.tasks ?? 0, icon: ListChecks, color: "text-amber-600", bg: "bg-amber-50" },
-                { label: "Rotations", value: stats?.rotations ?? 0, icon: Stethoscope, color: "text-purple-600", bg: "bg-purple-50" },
+                { label: "Rotations", value: stats?.rotations ?? 0, icon: Stethoscope, color: "text-[var(--pulseboard-green)]", bg: "bg-[var(--pulseboard-green-light)]" },
                 { label: "Compétences validées", value: `${validatedComps}/${stats?.competences ?? 0}`, icon: Award, color: "text-[var(--pulseboard-green)]", bg: "bg-[var(--pulseboard-green-light)]" },
-                { label: "Gestes validés", value: `${stats?.proceduresValidated ?? 0}/${stats?.procedures ?? 0}`, icon: Activity, color: "text-cyan-700", bg: "bg-cyan-50" },
+                { label: "Gestes validés", value: `${stats?.proceduresValidated ?? 0}/${stats?.procedures ?? 0}`, icon: Activity, color: "text-[var(--pulseboard-green)]", bg: "bg-[var(--pulseboard-green-light)]" },
               ].map(stat => (
                 <div key={stat.label} className="bg-white rounded-xl p-4 border border-border/50">
                   <div className={`w-8 h-8 rounded-lg ${stat.bg} flex items-center justify-center mb-2`}>
@@ -250,6 +246,8 @@ export default function MonStage() {
               </div>
             )}
 
+            <Button variant="outline" size="sm" className="min-h-10" onClick={printPortfolio}><Printer className="w-4 h-4 mr-2" />Exporter le portfolio en PDF</Button>
+
             {/* Notes récentes */}
             {myNotes.length > 0 && (
               <div className="bg-white rounded-xl border border-border/50 overflow-hidden">
@@ -273,7 +271,18 @@ export default function MonStage() {
         )}
 
         {/* ROTATIONS */}
-        {activeTab === "rotations" && (
+        {activeTab === "progression" && (
+          <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Éléments de progression">
+            {([{ key: "rotations", label: "Rotations" }, { key: "competences", label: "Compétences" }, { key: "gestes", label: "Gestes" }] as const).map(item => (
+              <button key={item.key} type="button" role="tab" aria-selected={activeProgressTab === item.key} onClick={() => setActiveProgressTab(item.key)}
+                className={`min-h-10 whitespace-nowrap rounded-lg border px-3 text-sm font-medium ${activeProgressTab === item.key ? "border-[var(--pulseboard-green)] bg-[var(--pulseboard-green-light)] text-[var(--pulseboard-green-dark)]" : "border-border bg-white text-muted-foreground"}`}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeTab === "progression" && activeProgressTab === "rotations" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-sm">Mes rotations ({rotations.length})</h2>
@@ -317,7 +326,7 @@ export default function MonStage() {
         )}
 
         {/* COMPÉTENCES */}
-        {activeTab === "competences" && (
+        {activeTab === "progression" && activeProgressTab === "competences" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-sm">Compétences ({validatedComps}/{competences.length} validées)</h2>
@@ -360,7 +369,7 @@ export default function MonStage() {
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-medium ${c.validated ? "text-muted-foreground line-through" : ""}`}>{c.title}</p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${CAT_COLORS[c.category || "autre"]}`}>
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 font-medium">
                           {CAT_LABELS[c.category || "autre"]}
                         </span>
                         {c.validated && c.validatorName && (
@@ -380,7 +389,7 @@ export default function MonStage() {
           </div>
         )}
 
-        {activeTab === "gestes" && (
+        {activeTab === "progression" && activeProgressTab === "gestes" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between"><h2 className="font-semibold text-sm">Gestes documentés ({procedures.length})</h2><Button size="sm" className="bg-[var(--pulseboard-green)] text-white" onClick={() => setShowProcedureDialog(true)}><Plus className="w-3.5 h-3.5 mr-1" /> Geste</Button></div>
             {procedures.length === 0 ? <div className="text-center py-12 bg-white rounded-xl border border-dashed"><Activity className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" /><p className="text-sm text-muted-foreground">Aucun geste documenté</p></div> : procedures.map(p => (
@@ -397,7 +406,7 @@ export default function MonStage() {
         {/* MES PATIENTS PERSONNELS */}
         {activeTab === "patients" && (
           <div className="space-y-3">
-            <Button size="sm" onClick={() => setShowAdmitDialog(true)} className="w-full min-h-10 bg-violet-600 text-white hover:bg-violet-700">
+            <Button size="sm" onClick={() => setShowAdmitDialog(true)} className="w-full min-h-11 bg-[var(--pulseboard-green)] text-white hover:bg-[var(--pulseboard-green-dark)]">
               <Plus className="w-3.5 h-3.5 mr-1" /> Ajouter un cas pseudonymisé
             </Button>
             <div className="flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Filtrer les patients du carnet">
@@ -420,14 +429,14 @@ export default function MonStage() {
               <div className="space-y-2">
                 {personalPatients.map(p => (
                   <div key={p.id} onClick={() => navigate(`/mon-stage/patient/${p.id}`)}
-                    className="bg-white rounded-xl p-4 border border-border/50 cursor-pointer hover:border-violet-300 transition-all flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 text-xs font-bold shrink-0">
+                    className="bg-white rounded-xl p-4 border border-border/50 cursor-pointer hover:border-[var(--pulseboard-green)]/40 transition-all flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-[var(--pulseboard-green-light)] flex items-center justify-center text-[var(--pulseboard-green-dark)] text-xs font-bold shrink-0">
                       {p.firstName[0]}{p.lastName[0]}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm flex items-center gap-1.5">
                         {p.firstName} {p.lastName} · {p.age != null ? `${p.age} ans` : "âge non renseigné"} · {p.anonymousCode || `CAS-${String(p.id).padStart(4, "0")}`}
-                        <Lock className="w-3 h-3 text-violet-500 shrink-0" />
+                        <Lock className="w-3 h-3 text-[var(--pulseboard-green)] shrink-0" />
                       </p>
                       <p className="text-xs text-muted-foreground truncate">{p.diagnosis || "Diagnostic en cours"} {p.serviceName ? `· ${p.serviceName}` : ""}</p>
                     </div>

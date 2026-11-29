@@ -80,7 +80,6 @@ export default function PersonalPatientView() {
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[var(--pulseboard-green)] border-t-transparent rounded-full animate-spin" /></div>;
   if (!patient) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Patient introuvable</div>;
 
-  const statusColor = patient.status === "critique" ? "text-[var(--pulseboard-red)]" : patient.status === "modere" ? "text-[var(--pulseboard-amber)]" : "text-[var(--pulseboard-green)]";
   const statusLabel = patient.status === "critique" ? "Critique" : patient.status === "modere" ? "Modéré" : "Stable";
 
   const tabs: { id: Tab; icon: any; label: string }[] = [
@@ -89,28 +88,39 @@ export default function PersonalPatientView() {
     { id: "vitaux", icon: Heart, label: "Vitaux" },
     { id: "obs", icon: Eye, label: "Obs." },
   ];
+  const primaryAction = {
+    notes: { label: "Nouvelle note", open: () => setShowNoteDialog(true) },
+    taches: { label: "Nouvelle tâche", open: () => setShowTaskDialog(true) },
+    vitaux: { label: "Enregistrer vitaux", open: () => setShowVitalsDialog(true) },
+    obs: { label: "Nouvelle observation", open: () => setShowObsDialog(true) },
+  }[activeTab];
 
   return (
     <div className="min-h-screen bg-background flex flex-col pb-16 md:pb-0">
       {/* Header */}
-      <div className="bg-white border-b border-border/50 px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
-        <button onClick={() => navigate("/mon-stage")} className="text-muted-foreground hover:text-foreground">
+      <header className="bg-white border-b border-border/50 px-3 sm:px-6 py-3 sticky top-0 z-10">
+        <div className="flex items-start gap-3">
+        <button onClick={() => navigate("/mon-stage")} className="mt-1 min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Retour au carnet">
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="font-bold text-base truncate">
-              {patient.firstName} {patient.lastName} · {patient.age != null ? `${patient.age} ans` : "âge non renseigné"} · {patient.anonymousCode || `CAS-${String(patient.id).padStart(4, "0")}`}
-            </h1>
-            <span className="flex items-center gap-1 text-[10px] font-semibold uppercase">
-              <Lock className="w-3 h-3 text-muted-foreground" />
-              <span className="text-muted-foreground">Personnel</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="font-bold text-lg leading-6 truncate">{patient.firstName} {patient.lastName}</h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--pulseboard-green-light)] px-2 py-1 text-xs font-semibold text-[var(--pulseboard-green-dark)] shrink-0">
+              <Lock className="w-3 h-3" /> Personnel
             </span>
           </div>
-          <p className="text-xs text-muted-foreground">{patient.diagnosis || "Diagnostic en cours"} · <span className={statusColor}>{statusLabel}</span></p>
+          <p className="mt-1 text-sm text-muted-foreground truncate">
+            {patient.age != null ? `${patient.age} ans` : "Âge non renseigné"} · {patient.anonymousCode || `CAS-${String(patient.id).padStart(4, "0")}`} · {patient.diagnosis || "Diagnostic en cours"}
+          </p>
         </div>
-        <Select value={patient.status} onValueChange={(v) => updateStatus.mutate({ id: patientId, status: v as any })}>
-          <SelectTrigger className="w-28 h-7 text-xs">
+        <span className={`hidden sm:inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${patient.status === "critique" ? "bg-[var(--pulseboard-red-light)] text-[var(--pulseboard-red)]" : patient.status === "modere" ? "bg-[var(--pulseboard-amber-light)] text-[var(--pulseboard-amber)]" : "bg-[var(--pulseboard-green-light)] text-[var(--pulseboard-green)]"}`}>
+          {statusLabel}
+        </span>
+        </div>
+        <div className="mt-2 flex items-center gap-2 pl-14">
+          <Select value={patient.status} onValueChange={(v) => updateStatus.mutate({ id: patientId, status: v as any })}>
+          <SelectTrigger className="min-h-11 w-[140px] text-sm sm:w-36" aria-label="Modifier le statut">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -119,17 +129,22 @@ export default function PersonalPatientView() {
             <SelectItem value="critique">Critique</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+          <Button aria-label={primaryAction.label} title={primaryAction.label} className="min-h-11 min-w-0 flex-1 bg-[var(--pulseboard-green)] px-2 text-white hover:bg-[var(--pulseboard-green-dark)] sm:flex-none sm:px-4" onClick={primaryAction.open}>
+            <Plus className="mr-1 h-4 w-4 shrink-0 sm:mr-2" /> <span className="truncate">{primaryAction.label}</span>
+          </Button>
+        </div>
+      </header>
 
       {/* Tabs */}
-      <div className="bg-white border-b border-border/50 flex">
+      <nav aria-label="Contenu du cas" className="bg-white border-b border-border/50 flex overflow-x-auto overscroll-x-contain">
         {tabs.map(({ id, icon: Icon, label }) => (
           <button key={id} onClick={() => setActiveTab(id)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-medium border-b-2 transition-colors ${activeTab === id ? "border-[var(--pulseboard-green)] text-[var(--pulseboard-green)]" : "border-transparent text-muted-foreground"}`}>
-            <Icon className="w-3.5 h-3.5" />{label}
+            aria-current={activeTab === id ? "page" : undefined}
+            className={`min-h-12 min-w-[76px] shrink-0 flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === id ? "border-[var(--pulseboard-green)] text-[var(--pulseboard-green)]" : "border-transparent text-muted-foreground"}`}>
+            <Icon className="w-4 h-4" />{label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {/* Content */}
       <div className="flex-1 p-4 space-y-3 overflow-y-auto">
@@ -137,15 +152,12 @@ export default function PersonalPatientView() {
         {/* NOTES */}
         {activeTab === "notes" && (
           <>
-            <Button size="sm" onClick={() => setShowNoteDialog(true)} className="w-full bg-[var(--pulseboard-green)] text-white hover:bg-[var(--pulseboard-green-dark)]">
-              <Plus className="w-3.5 h-3.5 mr-1" /> Nouvelle note
-            </Button>
             {notes.length === 0 && <p className="text-center text-muted-foreground text-sm py-8">Aucune note</p>}
             {notes.map(n => (
               <div key={n.id} className="bg-white rounded-xl p-4 border border-border/50">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--pulseboard-green)]">{n.type}</span>
-                  <span className="text-[10px] text-muted-foreground">{new Date(n.createdAt).toLocaleDateString("fr-FR")}</span>
+                  <span className="text-xs font-bold uppercase tracking-wide text-[var(--pulseboard-green)]">{n.type}</span>
+                  <span className="text-xs text-muted-foreground">{new Date(n.createdAt).toLocaleDateString("fr-FR")}</span>
                 </div>
                 <p className="text-sm whitespace-pre-wrap">{n.content}</p>
               </div>
@@ -156,9 +168,6 @@ export default function PersonalPatientView() {
         {/* TÂCHES */}
         {activeTab === "taches" && (
           <>
-            <Button size="sm" onClick={() => setShowTaskDialog(true)} className="w-full bg-[var(--pulseboard-green)] text-white hover:bg-[var(--pulseboard-green-dark)]">
-              <Plus className="w-3.5 h-3.5 mr-1" /> Nouvelle tâche
-            </Button>
             {tasks.length === 0 && <p className="text-center text-muted-foreground text-sm py-8">Aucune tâche</p>}
             {tasks.map(t => (
               <div key={t.id} className="bg-white rounded-xl p-4 border border-border/50 flex items-center gap-3">
@@ -181,9 +190,6 @@ export default function PersonalPatientView() {
         {/* VITAUX */}
         {activeTab === "vitaux" && (
           <>
-            <Button size="sm" onClick={() => setShowVitalsDialog(true)} className="w-full bg-[var(--pulseboard-green)] text-white hover:bg-[var(--pulseboard-green-dark)]">
-              <Plus className="w-3.5 h-3.5 mr-1" /> Enregistrer vitaux
-            </Button>
             {vitals.length === 0 && <p className="text-center text-muted-foreground text-sm py-8">Aucun relevé</p>}
             {vitals.map(v => (
               <div key={v.id} className="bg-white rounded-xl p-4 border border-border/50">
@@ -216,9 +222,6 @@ export default function PersonalPatientView() {
         {/* OBSERVATIONS */}
         {activeTab === "obs" && (
           <>
-            <Button size="sm" onClick={() => setShowObsDialog(true)} className="w-full bg-[var(--pulseboard-green)] text-white hover:bg-[var(--pulseboard-green-dark)]">
-              <Plus className="w-3.5 h-3.5 mr-1" /> Nouvelle observation
-            </Button>
             {observations.length === 0 && <p className="text-center text-muted-foreground text-sm py-8">Aucune observation</p>}
             {observations.map(o => (
               <div key={o.id} className="bg-white rounded-xl p-4 border border-border/50">

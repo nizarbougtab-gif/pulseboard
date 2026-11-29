@@ -242,8 +242,8 @@ export default function PatientView() {
       {/* Main content */}
       <div className="medboard-main flex flex-col bg-[#f7f8f6]">
       {/* Header */}
-      <div className="bg-white border-b px-6 py-4 shrink-0">
-        <div className="flex items-center justify-between">
+      <div className="bg-white border-b px-3 sm:px-6 py-3 sm:py-4 shrink-0">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate(`/service/${patient.serviceId}`)} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
@@ -255,15 +255,15 @@ export default function PatientView() {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" disabled={importToStage.isPending} onClick={() => importToStage.mutate({ patientId, encounterType: "hospitalisation" })}>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3">
+            <Button variant="outline" size="sm" className="min-h-10 flex-1 whitespace-nowrap sm:flex-none" disabled={importToStage.isPending} onClick={() => importToStage.mutate({ patientId, encounterType: "hospitalisation" })}>
               <BookOpen className="w-4 h-4 mr-1" /> Ajouter à mon carnet
             </Button>
             {!patient.actualDischarge && (canApplyDecision || can("patient.proposeDecision")) && <>
-              <Button variant="outline" size="sm" onClick={() => setShowReferralDialog(true)}>
+              <Button variant="outline" size="sm" className="min-h-10 flex-1 whitespace-nowrap sm:flex-none" onClick={() => setShowReferralDialog(true)}>
                 <Forward className="w-4 h-4 mr-1" /> {canApplyDecision ? "Référer" : "Proposer une référence"}
               </Button>
-              <Button variant="outline" size="sm" className="text-[var(--pulseboard-red)] border-[var(--pulseboard-red)]/30" onClick={() => {
+              <Button variant="outline" size="sm" className="min-h-10 flex-1 whitespace-nowrap text-[var(--pulseboard-red)] border-[var(--pulseboard-red)]/30 sm:flex-none" onClick={() => {
                 if (canApplyDecision) {
                   if (confirm("Confirmer la sortie de ce patient ?")) dischargePatient.mutate({ id: patientId });
                 } else if (confirm("Envoyer cette proposition au résident ou au médecin ?")) {

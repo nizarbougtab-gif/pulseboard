@@ -43,6 +43,38 @@
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
+:root.dark {
+  color-scheme: dark;
+  --color-background: oklch(0.17 0.015 155);
+  --color-foreground: oklch(0.94 0.01 145);
+  --color-card: oklch(0.21 0.018 155);
+  --color-card-foreground: oklch(0.94 0.01 145);
+  --color-popover: oklch(0.23 0.018 155);
+  --color-popover-foreground: oklch(0.94 0.01 145);
+  --color-primary: oklch(0.66 0.15 155);
+  --color-primary-foreground: oklch(0.15 0.02 155);
+  --color-secondary: oklch(0.27 0.02 155);
+  --color-secondary-foreground: oklch(0.91 0.01 145);
+  --color-muted: oklch(0.25 0.018 155);
+  --color-muted-foreground: oklch(0.7 0.02 145);
+  --color-accent: oklch(0.28 0.025 155);
+  --color-accent-foreground: oklch(0.93 0.01 145);
+  --color-border: oklch(0.34 0.02 155);
+  --color-input: oklch(0.32 0.02 155);
+  --color-ring: oklch(0.66 0.15 155);
+  --color-sidebar: oklch(0.19 0.016 155);
+  --color-sidebar-foreground: oklch(0.91 0.01 145);
+  --color-sidebar-accent: oklch(0.27 0.02 155);
+  --color-sidebar-accent-foreground: oklch(0.91 0.01 145);
+  --color-sidebar-border: oklch(0.32 0.02 155);
+  --pulseboard-green: #35b876;
+  --pulseboard-green-dark: #8be0ae;
+  --pulseboard-green-light: rgba(53, 184, 118, 0.16);
+  --pulseboard-red-light: rgba(217, 43, 53, 0.16);
+  --pulseboard-amber-light: rgba(200, 122, 0, 0.16);
+  --pulseboard-blue-light: rgba(26, 86, 160, 0.2);
+}
+
 /* PulseBoard Sénégal Custom Properties */
 :root {
   --pulseboard-green: #00853F;
@@ -116,6 +148,11 @@
   top: 0;
   z-index: 40;
   overflow-y: auto;
+}
+
+.beta-offset .medboard-sidebar {
+  top: 48px;
+  height: calc(100vh - 48px);
 }
 
 .medboard-main {
@@ -233,3 +270,34 @@ button:active { transform: scale(0.97); }
   .medboard-main { margin-left: 0; }
   .medboard-main > div { padding-bottom: 4.5rem; }
 }
+
+@media (max-width: 640px) {
+  .beta-offset .medboard-sidebar { top: 56px; height: calc(100vh - 56px); }
+}
+
+/* Keep the personal-carnet landing page on the same PulseBoard green palette. */
+.pulseboard-launch .bg-violet-50,
+.pulseboard-launch .bg-violet-100 { background-color: var(--pulseboard-green-light) !important; }
+.pulseboard-launch .text-violet-800,
+.pulseboard-launch .text-violet-700 { color: var(--pulseboard-green-dark) !important; }
+.pulseboard-launch .border-violet-200 { border-color: color-mix(in srgb, var(--pulseboard-green) 25%, white) !important; }
+.pulseboard-launch main > section:first-child > div:first-child {
+  background-image: radial-gradient(circle at 80% 10%, rgba(16,185,129,.14), transparent 32%), radial-gradient(circle at 8% 85%, rgba(16,185,129,.05), transparent 28%) !important;
+}
+
+/* Dark theme surfaces for app screens that still use fixed neutral utility colors. */
+.dark body { background: var(--color-background); color: var(--color-foreground); }
+.dark .bg-white { background-color: var(--color-card) !important; }
+.dark .bg-gray-50 { background-color: var(--color-background) !important; }
+.dark .bg-gray-100,
+.dark .bg-gray-200 { background-color: var(--color-muted) !important; }
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .text-gray-700,
+.dark .text-slate-950 { color: var(--color-foreground) !important; }
+.dark .text-gray-600,
+.dark .text-gray-500,
+.dark .text-slate-600,
+.dark .text-slate-500 { color: var(--color-muted-foreground) !important; }
+.dark .medboard-sidebar { background: var(--color-sidebar); border-color: var(--color-sidebar-border); }
+.dark .note-box { background: var(--color-muted); color: var(--color-foreground); border-color: var(--color-border); }

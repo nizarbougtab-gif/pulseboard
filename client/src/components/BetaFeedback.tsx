@@ -33,12 +33,7 @@ export default function BetaFeedback() {
 
   return (
     <>
-      <Button
-        type="button"
-        size="sm"
-        className="fixed bottom-20 right-4 z-50 rounded-full bg-amber-500 text-amber-950 shadow-lg hover:bg-amber-400 md:bottom-6"
-        onClick={() => setOpen(true)}
-      >
+      <Button type="button" variant="outline" className="w-full justify-start" onClick={() => setOpen(true)}>
         <MessageSquareText className="mr-2 h-4 w-4" /> Donner mon avis
       </Button>
 

@@ -10,10 +10,13 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocation } from "wouter";
 import { getLoginUrl } from "@/const";
-import { ArrowLeft, User, Building2, Stethoscope, Save, Download, CreditCard, Trash2, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowLeft, User, Building2, Stethoscope, Save, Download, CreditCard, Trash2, LogOut, ShieldCheck, Moon, Sun } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { HALL_SERVICE_ENABLED } from "@/lib/features";
+import BetaFeedback from "@/components/BetaFeedback";
+import { Switch } from "@/components/ui/switch";
+import { useTheme } from "@/contexts/ThemeContext";
 
 export default function Profile() {
   const { user, isAuthenticated, loading, logout } = useAuth({
@@ -21,6 +24,7 @@ export default function Profile() {
     redirectPath: getLoginUrl("/profile"),
   });
   const [, navigate] = useLocation();
+  const { theme, toggleTheme } = useTheme();
   const { data: hospitals } = trpc.hospitals.list.useQuery();
 
   const [name, setName] = useState("");
@@ -184,9 +188,23 @@ export default function Profile() {
               <Save className="w-4 h-4 mr-2" />
               {updateProfile.isPending ? "Enregistrement..." : "Enregistrer les modifications"}
             </Button>
+            <div className="border-t pt-5">
+              <h2 className="font-semibold mb-3">Apparence</h2>
+              <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                <div className="flex items-center gap-3">
+                  {theme === "dark" ? <Moon className="h-4 w-4 text-primary" /> : <Sun className="h-4 w-4 text-primary" />}
+                  <div>
+                    <Label htmlFor="dark-mode">Mode sombre</Label>
+                    <p className="text-xs text-muted-foreground">Un affichage plus doux dans les espaces peu éclairés.</p>
+                  </div>
+                </div>
+                <Switch id="dark-mode" checked={theme === "dark"} onCheckedChange={() => toggleTheme?.()} aria-label="Activer le mode sombre" />
+              </div>
+            </div>
             <div className="border-t pt-5 space-y-3">
               <h2 className="font-semibold">Abonnement et données</h2>
               <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/subscription")}><CreditCard className="w-4 h-4 mr-2" />Voir mon offre</Button>
+              <BetaFeedback />
               <Button variant="outline" className="w-full justify-start" disabled={exportData.isPending} onClick={() => exportData.mutate()}><Download className="w-4 h-4 mr-2" />Exporter les données de mon carnet</Button>
               <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive" disabled={deletion.isPending} onClick={() => { if (window.confirm("Demander la suppression de votre compte ? Cette demande sera vérifiée avant exécution.")) deletion.mutate({ confirmation: "SUPPRIMER" }); }}><Trash2 className="w-4 h-4 mr-2" />Demander la suppression du compte</Button>
               <Button variant="outline" className="w-full justify-start" onClick={() => logout()}><LogOut className="w-4 h-4 mr-2" />Se déconnecter</Button>
