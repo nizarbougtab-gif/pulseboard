@@ -67,9 +67,9 @@
   --color-sidebar-accent: #203128;
   --color-sidebar-accent-foreground: #edf5ef;
   --color-sidebar-border: #234031;
-  --pulseboard-green: #50c982;
-  --pulseboard-green-dark: #a2e5bd;
-  --pulseboard-green-light: rgba(80, 201, 130, 0.16);
+  --pulseboard-green: #00853F;
+  --pulseboard-green-dark: #005F2D;
+  --pulseboard-green-light: rgba(0, 133, 63, 0.16);
   --pulseboard-red-light: rgba(217, 43, 53, 0.16);
   --pulseboard-amber-light: rgba(200, 122, 0, 0.16);
   --pulseboard-blue-light: rgba(26, 86, 160, 0.2);
@@ -284,7 +284,12 @@
   height: calc(100dvh - var(--beta-banner-height));
 }
 
-/* Keep the personal-carnet landing page on the same PulseBoard green palette. */
+/* Keep the public landing on the approved brand palette in either app theme. */
+.pulseboard-launch {
+  --pulseboard-green: #00853F;
+  --pulseboard-green-dark: #005F2D;
+  --pulseboard-green-light: rgba(0, 133, 63, 0.1);
+}
 
 /* Dark theme surfaces for app screens that still use fixed neutral utility colors. */
 .dark body { background: var(--color-background); color: var(--color-foreground); }
