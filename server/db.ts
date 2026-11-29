@@ -1278,10 +1278,12 @@ function anonymizePersonalPatient<T extends { firstName: string; lastName: strin
   return { ...patient, firstName: patientGivenNameAbbreviation(patient.firstName), lastName: toInitial(patient.lastName), dateOfBirth: null, phone: null };
 }
 
-export async function getPersonalPatients(userId: number) {
+export async function getPersonalPatients(userId: number, includeDischarged = false) {
   const db = getDb();
   const rows = await db.select().from(personalPatients)
-    .where(and(eq(personalPatients.userId, userId), eq(personalPatients.discharged, false)))
+    .where(includeDischarged
+      ? eq(personalPatients.userId, userId)
+      : and(eq(personalPatients.userId, userId), eq(personalPatients.discharged, false)))
     .orderBy(desc(personalPatients.createdAt));
   return rows.map(anonymizePersonalPatient);
 }

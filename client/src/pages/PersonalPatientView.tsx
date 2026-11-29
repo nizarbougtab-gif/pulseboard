@@ -57,7 +57,7 @@ export default function PersonalPatientView() {
     onSuccess: () => { utils.personalPatients.get.invalidate(); toast.success("Statut mis à jour"); },
   });
   const discharge = trpc.personalPatients.update.useMutation({
-    onSuccess: () => { toast.success("Patient sorti"); navigate("/mon-stage"); },
+    onSuccess: (_result, variables) => { toast.success(variables.discharged ? "Patient déplacé dans l’historique" : "Suivi du patient réactivé"); navigate("/mon-stage"); },
   });
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[var(--pulseboard-green)] border-t-transparent rounded-full animate-spin" /></div>;
@@ -202,9 +202,9 @@ export default function PersonalPatientView() {
         )}
 
         {/* Sortie patient */}
-        <button onClick={() => discharge.mutate({ id: patientId, discharged: true })}
+        <button onClick={() => discharge.mutate({ id: patientId, discharged: !patient.discharged })}
           className="w-full text-xs text-muted-foreground hover:text-[var(--pulseboard-red)] py-3 transition-colors">
-          Marquer comme sorti
+          {patient.discharged ? "Réactiver le suivi" : "Marquer comme sorti — retrouver ensuite dans l’historique"}
         </button>
       </div>
 

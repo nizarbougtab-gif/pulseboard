@@ -63,13 +63,14 @@ export default function MonStage() {
   const [showAdmitDialog, setShowAdmitDialog] = useState(false);
   const [admitForm, setAdmitForm] = useState({ firstName: "", lastName: "", age: "", gender: "M" as "M" | "F", status: "stable" as "stable" | "modere" | "critique", diagnosis: "", allergies: "", serviceName: "", bedNumber: "", encounterType: "hospitalisation" as "consultation" | "hospitalisation" });
   const [fictitiousDataConfirmed, setFictitiousDataConfirmed] = useState(false);
+  const [showDischargedPatients, setShowDischargedPatients] = useState(false);
 
   const utils = trpc.useUtils();
   const { data: stats } = trpc.personal.stats.useQuery();
   const { data: rotations = [] } = trpc.rotations.mine.useQuery();
   const { data: competences = [] } = trpc.competences.mine.useQuery();
   const { data: myNotes = [] } = trpc.personal.myNotes.useQuery();
-  const { data: personalPatients = [] } = trpc.personalPatients.list.useQuery();
+  const { data: personalPatients = [] } = trpc.personalPatients.list.useQuery({ includeDischarged: showDischargedPatients });
   const { data: procedures = [] } = trpc.procedures.mine.useQuery();
 
   const createRotation = trpc.rotations.create.useMutation({
@@ -399,11 +400,21 @@ export default function MonStage() {
             <Button size="sm" onClick={() => setShowAdmitDialog(true)} className="w-full min-h-10 bg-violet-600 text-white hover:bg-violet-700">
               <Plus className="w-3.5 h-3.5 mr-1" /> Ajouter un cas pseudonymisé
             </Button>
+            <div className="flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Filtrer les patients du carnet">
+              <button type="button" onClick={() => setShowDischargedPatients(false)} aria-pressed={!showDischargedPatients}
+                className={`flex-1 rounded-md px-3 py-2 text-xs font-medium ${!showDischargedPatients ? "bg-white shadow-sm text-foreground" : "text-muted-foreground"}`}>
+                En suivi
+              </button>
+              <button type="button" onClick={() => setShowDischargedPatients(true)} aria-pressed={showDischargedPatients}
+                className={`flex-1 rounded-md px-3 py-2 text-xs font-medium ${showDischargedPatients ? "bg-white shadow-sm text-foreground" : "text-muted-foreground"}`}>
+                Sortis / historique
+              </button>
+            </div>
             {personalPatients.length === 0 ? (
               <div className="text-center py-12 bg-white rounded-xl border border-dashed border-border">
                 <ListChecks className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">Aucun patient personnel</p>
-                <p className="text-xs text-muted-foreground">Admettez un patient pour commencer votre suivi personnel.</p>
+                <p className="text-sm text-muted-foreground">{showDischargedPatients ? "Aucun patient sorti" : "Aucun patient personnel en suivi"}</p>
+                {!showDischargedPatients && <p className="text-xs text-muted-foreground">Admettez un patient pour commencer votre suivi personnel.</p>}
               </div>
             ) : (
               <div className="space-y-2">
@@ -423,6 +434,7 @@ export default function MonStage() {
                     <span className={`text-xs font-semibold ${p.status === "critique" ? "text-[var(--pulseboard-red)]" : p.status === "modere" ? "text-[var(--pulseboard-amber)]" : "text-[var(--pulseboard-green)]"}`}>
                       {p.status === "critique" ? "Critique" : p.status === "modere" ? "Modéré" : "Stable"}
                     </span>
+                    {showDischargedPatients && <Badge variant="outline" className="shrink-0">Sorti</Badge>}
                     <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                   </div>
                 ))}

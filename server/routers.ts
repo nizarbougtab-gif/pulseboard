@@ -1594,8 +1594,8 @@ export const appRouter = router({
 
   // Patients personnels (cahier de stage)
   personalPatients: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
-      return db.getPersonalPatients(ctx.user.id);
+    list: protectedProcedure.input(z.object({ includeDischarged: z.boolean().default(false) })).query(async ({ ctx, input }) => {
+      return db.getPersonalPatients(ctx.user.id, input.includeDischarged);
     }),
     get: protectedProcedure.input(z.object({ id: z.number() })).query(async ({ ctx, input }) => {
       return db.getPersonalPatient(input.id, ctx.user.id);
