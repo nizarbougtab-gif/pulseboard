@@ -1281,9 +1281,7 @@ function anonymizePersonalPatient<T extends { firstName: string; lastName: strin
 export async function getPersonalPatients(userId: number, includeDischarged = false) {
   const db = getDb();
   const rows = await db.select().from(personalPatients)
-    .where(includeDischarged
-      ? eq(personalPatients.userId, userId)
-      : and(eq(personalPatients.userId, userId), eq(personalPatients.discharged, false)))
+    .where(and(eq(personalPatients.userId, userId), eq(personalPatients.discharged, includeDischarged)))
     .orderBy(desc(personalPatients.createdAt));
   return rows.map(anonymizePersonalPatient);
 }
