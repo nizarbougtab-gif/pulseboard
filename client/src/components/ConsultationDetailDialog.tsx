@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { mayContainFullName } from "@/lib/privacyHints";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -56,6 +57,7 @@ export default function ConsultationDetailDialog({ open, onOpenChange, consultat
   );
   const [status, setStatus] = useState(consultation.status);
   const [showHistory, setShowHistory] = useState(false);
+  const [decisionToConfirm, setDecisionToConfirm] = useState<"discharge" | "propose-discharge" | null>(null);
   const [showHospitalize, setShowHospitalize] = useState(false);
   const [hospitalBed, setHospitalBed] = useState("");
   const [hospitalStatus, setHospitalStatus] = useState<"stable" | "modere" | "critique">("stable");
@@ -194,6 +196,7 @@ export default function ConsultationDetailDialog({ open, onOpenChange, consultat
               value={rapport}
               onChange={e => setRapport(e.target.value)}
             />
+            {mayContainFullName(rapport) && <p role="status" className="mt-2 text-xs text-amber-700">Rappel bêta : utilisez un cas fictif et évitez les noms complets.</p>}
           </div>
 
           {/* Examens paracliniques */}
@@ -237,6 +240,7 @@ export default function ConsultationDetailDialog({ open, onOpenChange, consultat
                   value={observationContent}
                   onChange={event => setObservationContent(event.target.value)}
                 />
+                {mayContainFullName(observationContent) && <p role="status" className="text-xs text-amber-700">Rappel bêta : utilisez un cas fictif et évitez les noms complets.</p>}
                 <Button
                   type="button"
                   size="sm"
@@ -325,11 +329,7 @@ export default function ConsultationDetailDialog({ open, onOpenChange, consultat
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Annuler</Button>
           {!consultation.disposition && !consultation.linkedPatientId && <>
             <Button variant="outline" className="text-[var(--pulseboard-red)] border-[var(--pulseboard-red)]/30" disabled={dischargeConsultation.isPending} onClick={() => {
-              if (canApplyDecision) {
-                if (confirm("Confirmer la sortie après cette consultation ?")) dischargeConsultation.mutate({ id: consultation.id });
-              } else if (confirm("Envoyer cette proposition de sortie pour validation ?")) {
-                proposeDecision.mutate({ serviceId: consultation.serviceId, subjectType: "consultation", subjectId: consultation.id, decisionType: "sortie" });
-              }
+              setDecisionToConfirm(canApplyDecision ? "discharge" : "propose-discharge");
             }}>
               <LogOut className="w-4 h-4 mr-1" /> {canApplyDecision ? "Faire sortir" : "Proposer la sortie"}
             </Button>
@@ -354,6 +354,23 @@ export default function ConsultationDetailDialog({ open, onOpenChange, consultat
           >
             Enregistrer
           </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={decisionToConfirm !== null} onOpenChange={open => { if (!open) setDecisionToConfirm(null); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>{decisionToConfirm === "discharge" ? "Confirmer la sortie" : "Proposer une sortie"}</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground">{decisionToConfirm === "discharge"
+          ? "La consultation sera clôturée. Elle restera visible dans l’historique du service."
+          : "Votre proposition sera envoyée aux personnes autorisées pour validation ; aucune sortie ne sera appliquée avant leur décision."}</p>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDecisionToConfirm(null)}>Annuler</Button>
+          <Button variant={decisionToConfirm === "discharge" ? "destructive" : "default"} disabled={dischargeConsultation.isPending || proposeDecision.isPending} onClick={() => {
+            if (decisionToConfirm === "discharge") dischargeConsultation.mutate({ id: consultation.id });
+            if (decisionToConfirm === "propose-discharge") proposeDecision.mutate({ serviceId: consultation.serviceId, subjectType: "consultation", subjectId: consultation.id, decisionType: "sortie" });
+            setDecisionToConfirm(null);
+          }}>{decisionToConfirm === "discharge" ? "Confirmer la sortie" : "Envoyer la proposition"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

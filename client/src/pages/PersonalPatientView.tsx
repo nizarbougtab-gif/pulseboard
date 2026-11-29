@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { mayContainFullName } from "@/lib/privacyHints";
 import { useParams, useLocation } from "wouter";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -267,6 +268,7 @@ export default function PersonalPatientView() {
               </SelectContent>
             </Select>
             <Textarea placeholder="Contenu de la note..." value={noteForm.content} onChange={e => setNoteForm(p => ({ ...p, content: e.target.value }))} rows={5} />
+            {mayContainFullName(noteForm.content) && <p className="text-xs text-amber-800" role="status">Cette note semble contenir un nom complet. Utilisez des initiales et des données fictives en phase bêta.</p>}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowNoteDialog(false)}>Annuler</Button>
@@ -350,6 +352,7 @@ export default function PersonalPatientView() {
               </SelectContent>
             </Select>
             <Textarea placeholder="Observation..." value={obsForm.content} onChange={e => setObsForm(p => ({ ...p, content: e.target.value }))} rows={4} />
+            {mayContainFullName(obsForm.content) && <p className="text-xs text-amber-800" role="status">Cette observation semble contenir un nom complet. Utilisez des initiales et des données fictives en phase bêta.</p>}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowObsDialog(false)}>Annuler</Button>

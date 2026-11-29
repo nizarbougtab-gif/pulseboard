@@ -33,6 +33,7 @@ export default function Profile() {
   const [showRoleRequest, setShowRoleRequest] = useState(false);
   const [requestedRole, setRequestedRole] = useState<string>("");
   const [roleReason, setRoleReason] = useState("");
+  const [confirmAction, setConfirmAction] = useState<"delete-account" | "logout-all" | null>(null);
   const utils = trpc.useUtils();
   const { data: roleStatus } = trpc.profile.roleStatus.useQuery();
 
@@ -115,7 +116,7 @@ export default function Profile() {
         </div>
       </header>
 
-      <main className="container py-8 max-w-lg">
+      <main className="container py-8 max-w-4xl space-y-5">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -123,7 +124,7 @@ export default function Profile() {
               Informations personnelles
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="grid gap-x-8 gap-y-5 md:grid-cols-2">
             <div className="space-y-2">
               <Label>Nom complet</Label>
               <Input value={name} onChange={e => setName(e.target.value)} placeholder="Dr. Prénom Nom" />
@@ -181,15 +182,19 @@ export default function Profile() {
             <div className="space-y-2">
               <Label>Email</Label>
               <Input value={user?.email || ""} disabled className="bg-muted" />
-              <p className="text-xs text-muted-foreground">L'email est associé à votre compte PulseBoard.</p>
+              <p className="text-sm text-muted-foreground">L’email est associé à votre compte PulseBoard.</p>
             </div>
 
-            <Button onClick={handleSave} disabled={updateProfile.isPending} className="w-full">
+            <Button onClick={handleSave} disabled={updateProfile.isPending} className="min-h-11 w-full md:col-span-2">
               <Save className="w-4 h-4 mr-2" />
               {updateProfile.isPending ? "Enregistrement..." : "Enregistrer les modifications"}
             </Button>
-            <div className="border-t pt-5">
-              <h2 className="font-semibold mb-3">Apparence</h2>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Apparence</CardTitle></CardHeader>
+          <CardContent>
               <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
                 <div className="flex items-center gap-3">
                   {theme === "dark" ? <Moon className="h-4 w-4 text-primary" /> : <Sun className="h-4 w-4 text-primary" />}
@@ -200,17 +205,31 @@ export default function Profile() {
                 </div>
                 <Switch id="dark-mode" checked={theme === "dark"} onCheckedChange={() => toggleTheme?.()} aria-label="Activer le mode sombre" />
               </div>
-            </div>
-            <div className="border-t pt-5 space-y-3">
-              <h2 className="font-semibold">Abonnement et données</h2>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Abonnement et données</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
               <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/subscription")}><CreditCard className="w-4 h-4 mr-2" />Voir mon offre</Button>
               <BetaFeedback />
               <Button variant="outline" className="w-full justify-start" disabled={exportData.isPending} onClick={() => exportData.mutate()}><Download className="w-4 h-4 mr-2" />Exporter les données de mon carnet</Button>
-              <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive" disabled={deletion.isPending} onClick={() => { if (window.confirm("Demander la suppression de votre compte ? Cette demande sera vérifiée avant exécution.")) deletion.mutate({ confirmation: "SUPPRIMER" }); }}><Trash2 className="w-4 h-4 mr-2" />Demander la suppression du compte</Button>
-              <Button variant="outline" className="w-full justify-start" onClick={() => logout()}><LogOut className="w-4 h-4 mr-2" />Se déconnecter</Button>
-              <Button variant="outline" className="w-full justify-start text-destructive hover:text-destructive" disabled={revokeSessions.isPending} onClick={() => { if (window.confirm("Déconnecter PulseBoard de tous vos appareils ? Vous devrez vous reconnecter ici.")) revokeSessions.mutate(); }}><LogOut className="w-4 h-4 mr-2" />Déconnecter tous les appareils</Button>
               <p className="text-xs text-muted-foreground">Consultez aussi la <a className="underline" href="/privacy">politique de confidentialité</a> et les <a className="underline" href="/terms">conditions d'utilisation</a>.</p>
-            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Sécurité et sessions</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+              <Button variant="outline" className="w-full justify-start" onClick={() => logout()}><LogOut className="w-4 h-4 mr-2" />Se déconnecter</Button>
+              <Button variant="outline" className="w-full min-h-11 justify-start" disabled={revokeSessions.isPending} onClick={() => setConfirmAction("logout-all")}><LogOut className="w-4 h-4 mr-2" />Déconnecter tous les appareils</Button>
+          </CardContent>
+        </Card>
+
+        <Card className="border-destructive/40">
+          <CardHeader><CardTitle className="text-destructive">Zone sensible</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+              <Button variant="outline" className="w-full min-h-11 justify-start text-destructive hover:text-destructive" disabled={deletion.isPending} onClick={() => setConfirmAction("delete-account")}><Trash2 className="w-4 h-4 mr-2" />Demander la suppression du compte</Button>
           </CardContent>
         </Card>
         {HALL_SERVICE_ENABLED && roleStatus?.history && roleStatus.history.length > 0 && (
@@ -249,6 +268,13 @@ export default function Profile() {
             <div className="space-y-2"><Label>Motif ou justificatif</Label><Textarea value={roleReason} onChange={event => setRoleReason(event.target.value)} placeholder="Exemple : passage au statut de résident à compter du..." /></div>
           </div>
           <DialogFooter><Button variant="ghost" onClick={() => setShowRoleRequest(false)}>Annuler</Button><Button disabled={!requestedRole || roleReason.trim().length < 10 || requestRoleChange.isPending} onClick={() => requestRoleChange.mutate({ requestedRole: requestedRole as any, reason: roleReason.trim() })}>Envoyer la demande</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={confirmAction !== null} onOpenChange={open => { if (!open) setConfirmAction(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>{confirmAction === "delete-account" ? "Demander la suppression du compte ?" : "Déconnecter tous les appareils ?"}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{confirmAction === "delete-account" ? "La demande sera vérifiée avant exécution. Vos données ne seront pas supprimées immédiatement." : "Toutes les sessions PulseBoard seront invalidées. Vous devrez vous reconnecter sur cet appareil."}</p>
+          <DialogFooter><Button variant="outline" className="min-h-11" onClick={() => setConfirmAction(null)}>Annuler</Button><Button variant={confirmAction === "delete-account" ? "destructive" : "default"} className="min-h-11" disabled={deletion.isPending || revokeSessions.isPending} onClick={() => { const action = confirmAction; setConfirmAction(null); if (action === "delete-account") deletion.mutate({ confirmation: "SUPPRIMER" }); else if (action === "logout-all") revokeSessions.mutate(); }}>{confirmAction === "delete-account" ? "Envoyer la demande" : "Déconnecter les appareils"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

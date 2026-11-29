@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { mayContainFullName } from "@/lib/privacyHints";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -50,6 +51,8 @@ export default function PatientView() {
   const [showBedDialog, setShowBedDialog] = useState(false);
   const [selectedBed, setSelectedBed] = useState("");
   const [showCorrectionDialog, setShowCorrectionDialog] = useState(false);
+  const [showDischargeConfirm, setShowDischargeConfirm] = useState(false);
+  const [statusToConfirm, setStatusToConfirm] = useState<"stable" | "modere" | "critique" | null>(null);
   const [correctionNoteId, setCorrectionNoteId] = useState<number | null>(null);
   const [correctionContent, setCorrectionContent] = useState("");
   const [correctionReason, setCorrectionReason] = useState("");
@@ -248,31 +251,17 @@ export default function PatientView() {
             <button onClick={() => navigate(`/service/${patient.serviceId}`)} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-3">
-                <h1 className="font-semibold text-lg">{membership?.role === "stagiaire" ? patientInitials(patient.firstName, patient.lastName) : [patient.firstName, patient.lastName].filter(Boolean).join(" ")}</h1>
+                <h1 className="break-words font-semibold text-lg">{membership?.role === "stagiaire" ? patientInitials(patient.firstName, patient.lastName) : [patient.firstName, patient.lastName].filter(Boolean).join(" ")}</h1>
                 <span className={`w-2.5 h-2.5 rounded-full ${patient.status === "critique" ? "bg-[var(--pulseboard-red)]" : patient.status === "modere" ? "bg-[var(--pulseboard-amber)]" : "bg-[var(--pulseboard-green)]"}`} />
               </div>
             </div>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3">
-            <Button variant="outline" size="sm" className="min-h-10 flex-1 whitespace-nowrap sm:flex-none" disabled={importToStage.isPending} onClick={() => importToStage.mutate({ patientId, encounterType: "hospitalisation" })}>
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3">
+            <Button variant="outline" size="sm" className="min-h-11 flex-1 whitespace-nowrap sm:flex-none" disabled={importToStage.isPending} onClick={() => importToStage.mutate({ patientId, encounterType: "hospitalisation" })}>
               <BookOpen className="w-4 h-4 mr-1" /> Ajouter à mon carnet
             </Button>
-            {!patient.actualDischarge && (canApplyDecision || can("patient.proposeDecision")) && <>
-              <Button variant="outline" size="sm" className="min-h-10 flex-1 whitespace-nowrap sm:flex-none" onClick={() => setShowReferralDialog(true)}>
-                <Forward className="w-4 h-4 mr-1" /> {canApplyDecision ? "Référer" : "Proposer une référence"}
-              </Button>
-              <Button variant="outline" size="sm" className="min-h-10 flex-1 whitespace-nowrap text-[var(--pulseboard-red)] border-[var(--pulseboard-red)]/30 sm:flex-none" onClick={() => {
-                if (canApplyDecision) {
-                  if (confirm("Confirmer la sortie de ce patient ?")) dischargePatient.mutate({ id: patientId });
-                } else if (confirm("Envoyer cette proposition au résident ou au médecin ?")) {
-                  proposeDecision.mutate({ serviceId: patient.serviceId, subjectType: "patient", subjectId: patientId, decisionType: "sortie" });
-                }
-              }}>
-                <LogOut className="w-4 h-4 mr-1" /> {canApplyDecision ? "Faire sortir" : "Proposer la sortie"}
-              </Button>
-            </>}
             <span className={`day-badge ${days >= 10 ? "old" : days >= 5 ? "mid" : "fresh"}`}>J+{days}</span>
             <span className={`urg-tag ${patient.status}`}>
               {patient.status === "critique" ? "Critique" : patient.status === "modere" ? "Modéré" : "Stable"}
@@ -290,26 +279,29 @@ export default function PatientView() {
                   </DropdownMenuItem>
                 )}
                 {can("patient.status") && (<>
-                  <DropdownMenuItem onClick={() => updatePatient.mutate({ id: patientId, status: "stable" })}>
+                  <DropdownMenuItem onClick={() => setStatusToConfirm("stable")}>
                     Passer en Stable
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => updatePatient.mutate({ id: patientId, status: "modere" })}>
+                  <DropdownMenuItem onClick={() => setStatusToConfirm("modere")}>
                     Passer en Modéré
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => updatePatient.mutate({ id: patientId, status: "critique" })}>
+                  <DropdownMenuItem onClick={() => setStatusToConfirm("critique")}>
                     Passer en Critique
                   </DropdownMenuItem>
                 </>)}
                 {!patient.actualDischarge && canApplyDecision && (
-                  <DropdownMenuItem className="text-[var(--pulseboard-red)]" onClick={() => {
-                    if (confirm("Confirmer la sortie de ce patient ?")) dischargePatient.mutate({ id: patientId });
-                  }}>
+                  <DropdownMenuItem className="text-[var(--pulseboard-red)]" onClick={() => setShowDischargeConfirm(true)}>
                     Sortie du patient
                   </DropdownMenuItem>
                 )}
-                {!patient.actualDischarge && canApplyDecision && (
+                {!patient.actualDischarge && !canApplyDecision && can("patient.proposeDecision") && (
+                  <DropdownMenuItem className="text-[var(--pulseboard-red)]" onClick={() => proposeDecision.mutate({ serviceId: patient.serviceId, subjectType: "patient", subjectId: patientId, decisionType: "sortie" })}>
+                    Proposer la sortie
+                  </DropdownMenuItem>
+                )}
+                {!patient.actualDischarge && (canApplyDecision || can("patient.proposeDecision")) && (
                   <DropdownMenuItem onClick={() => setShowReferralDialog(true)}>
-                    Référer le patient
+                    {canApplyDecision ? "Référer le patient" : "Proposer une référence"}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -354,7 +346,7 @@ export default function PatientView() {
         </div>
 
         {/* Alerts row */}
-        <div className="flex items-center gap-3 mt-3">
+        <div className="flex flex-wrap items-center gap-2 mt-3">
           {!patient.dpsCompleted && (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--pulseboard-amber-light)] text-[var(--pulseboard-amber)] text-xs font-medium">
               <AlertTriangle className="w-3 h-3" />
@@ -368,7 +360,7 @@ export default function PatientView() {
             </div>
           )}
           {patient.allergies && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--pulseboard-red-light)] text-[var(--pulseboard-red)] text-xs font-medium">
+            <div className="min-w-0 max-w-full break-words flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--pulseboard-red-light)] text-[var(--pulseboard-red)] text-xs font-medium">
               <AlertTriangle className="w-3 h-3" />
               {patient.allergies}
             </div>
@@ -536,7 +528,7 @@ export default function PatientView() {
               </div>
             ) : (
               <div className="space-y-3">
-                {vitals.map(v => (
+                {[...vitals].sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime()).map(v => (
                   <div key={v.id} className="bg-white rounded-xl p-4 border border-border/50">
                     <div className="text-[11px] text-muted-foreground mb-2">
                       {new Date(v.recordedAt).toLocaleDateString("fr-FR")} · {new Date(v.recordedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
@@ -602,7 +594,7 @@ export default function PatientView() {
               <Badge variant="outline" className="text-[10px] flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Accès journalisé</Badge>
             </div>
             {civilIdentityLoading || !civilIdentity ? <Skeleton className="h-48 rounded-xl" /> : (
-              <div className="bg-white rounded-xl border border-border/60 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div className="min-w-0 bg-white rounded-xl border border-border/60 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm [overflow-wrap:anywhere]">
                 <div><p className="text-xs text-muted-foreground">Nom complet</p><p className="font-medium">{civilIdentity.firstName} {civilIdentity.lastName}</p></div>
                 <div><p className="text-xs text-muted-foreground">Sexe</p><p className="font-medium">{civilIdentity.gender === "F" ? "Féminin" : "Masculin"}</p></div>
                 <div><p className="text-xs text-muted-foreground">Date de naissance</p><p className="font-medium">{civilIdentity.dateOfBirth || "Non renseignée"}</p></div>
@@ -742,6 +734,7 @@ export default function PatientView() {
                 onChange={e => setNoteContent(e.target.value)}
                 className="mt-1 min-h-[200px] font-mono text-sm"
               />
+              {mayContainFullName(noteContent) && <p role="status" className="mt-2 text-xs text-amber-700">Rappel bêta : utilisez un cas fictif et évitez les noms complets.</p>}
             </div>
           </div>
           <DialogFooter>
@@ -807,6 +800,7 @@ export default function PatientView() {
             <div>
               <Label className="text-xs">Observation</Label>
               <Textarea placeholder={"Motif et histoire de la maladie :\nExamen clinique :\nHypothèses diagnostiques :\nConduite à tenir :"} value={obsContent} onChange={e => setObsContent(e.target.value)} className="mt-1 min-h-[180px]" />
+              {mayContainFullName(obsContent) && <p role="status" className="mt-2 text-xs text-amber-700">Rappel bêta : utilisez un cas fictif et évitez les noms complets.</p>}
             </div>
           </div>
           <DialogFooter>
@@ -853,6 +847,30 @@ export default function PatientView() {
             <Button className="bg-[var(--pulseboard-green)] hover:bg-[var(--pulseboard-green-dark)] text-white" disabled={!taskForm.title.trim()} onClick={() => createTask.mutate({ patientId, serviceId: patient.serviceId, title: taskForm.title, description: taskForm.description || undefined, priority: taskForm.priority as any })}>
               Ajouter
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={statusToConfirm !== null} onOpenChange={open => { if (!open) setStatusToConfirm(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Confirmer le changement de statut</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Le statut sera mis à jour dans le dossier et visible par les personnes autorisées du service.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setStatusToConfirm(null)}>Annuler</Button>
+            <Button disabled={!statusToConfirm || updatePatient.isPending} onClick={() => {
+              if (!statusToConfirm) return;
+              updatePatient.mutate({ id: patientId, status: statusToConfirm });
+              setStatusToConfirm(null);
+            }}>Confirmer {statusToConfirm === "critique" ? "Critique" : statusToConfirm === "modere" ? "Modéré" : "Stable"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={showDischargeConfirm} onOpenChange={setShowDischargeConfirm}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Confirmer la sortie</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Cette action clôt le séjour et retire le patient de la liste des patients présents. Le dossier restera consultable dans l’historique.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDischargeConfirm(false)}>Annuler</Button>
+            <Button variant="destructive" disabled={dischargePatient.isPending} onClick={() => dischargePatient.mutate({ id: patientId })}>Confirmer la sortie</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

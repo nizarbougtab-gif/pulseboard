@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PulseBoardBrand from "@/components/PulseBoardBrand";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function Login() {
   const [, navigate] = useLocation();
@@ -16,13 +17,16 @@ export default function Login() {
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginMessage, setLoginMessage] = useState("");
 
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
-  const [regRole, setRegRole] = useState<"externe" | "interne" | "resident" | "medecin">("interne");
+  const [regRole, setRegRole] = useState<"externe" | "interne" | "resident" | "medecin" | "">("");
+  const [roleConfirmed, setRoleConfirmed] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
   const [regError, setRegError] = useState("");
   const [regMessage, setRegMessage] = useState("");
   const [accepted, setAccepted] = useState(false);
@@ -98,19 +102,10 @@ export default function Login() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="password">Mot de passe</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      required
-                    />
+                    <div className="relative"><Input id="password" type={showLoginPassword ? "text" : "password"} value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required className="pr-12" />
+                      <button type="button" className="absolute inset-y-0 right-0 flex min-h-11 min-w-11 items-center justify-center text-muted-foreground" onClick={() => setShowLoginPassword(v => !v)} aria-label={showLoginPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}>{showLoginPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></div>
                   </div>
-                  <div className="flex justify-end">
-                    <button type="button" onClick={() => navigate("/forgot-password")} className="text-sm text-[var(--pulseboard-green)] hover:underline">
-                      Mot de passe oublié ?
-                    </button>
-                  </div>
+                  <div className="flex justify-end"><button type="button" onClick={() => navigate("/forgot-password")} className="min-h-11 text-sm text-[var(--pulseboard-green)] hover:underline">Mot de passe oublié ?</button></div>
                   {loginError && <p className="text-sm text-destructive">{loginError}</p>}
                   {loginMessage && <p className="text-sm text-[var(--pulseboard-green)]" role="status">{loginMessage}</p>}
                   {loginError.includes("Confirmez votre adresse") && (
@@ -147,8 +142,9 @@ export default function Login() {
                     e.preventDefault();
                     setRegError("");
                     setRegMessage("");
+                    if (!regRole) return setRegError("Choisissez votre rôle médical.");
+                    if (!roleConfirmed) return setRegError("Confirmez le rôle choisi avant de continuer.");
                     if (!accepted) return setRegError("Vous devez accepter les conditions et la politique de confidentialité.");
-                    if (!window.confirm("Confirmez-vous ce rôle médical ? Il sera verrouillé après la création du compte. Toute correction devra être validée et restera tracée.")) return;
                     registerMutation.mutate({ name: regName, email: regEmail, password: regPassword, medicalRole: regRole, acceptTerms: true, acceptPrivacy: true });
                   }}
                   className="space-y-4"
@@ -163,12 +159,6 @@ export default function Login() {
                       required
                     />
                   </div>
-                  <div className="flex items-start gap-2">
-                    <Checkbox id="legal-consent" checked={accepted} onCheckedChange={value => setAccepted(value === true)} />
-                    <Label htmlFor="legal-consent" className="text-xs leading-5 font-normal">
-                      J'accepte les <a href="/terms" target="_blank" className="underline">conditions d'utilisation</a> et la <a href="/privacy" target="_blank" className="underline">politique de confidentialité</a>.
-                    </Label>
-                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="reg-email">Email</Label>
                     <Input
@@ -182,22 +172,15 @@ export default function Login() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="reg-password">Mot de passe</Label>
-                    <Input
-                      id="reg-password"
-                      type="password"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      required
-                      minLength={10}
-                      maxLength={128}
-                      autoComplete="new-password"
-                    />
+                    <div className="relative"><Input id="reg-password" type={showRegPassword ? "text" : "password"} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required minLength={10} maxLength={128} autoComplete="new-password" className="pr-12" />
+                      <button type="button" className="absolute inset-y-0 right-0 flex min-h-11 min-w-11 items-center justify-center text-muted-foreground" onClick={() => setShowRegPassword(v => !v)} aria-label={showRegPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}>{showRegPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></div>
+                    <p className="text-sm text-muted-foreground">10 caractères minimum (128 maximum).</p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="reg-role">Rôle médical</Label>
-                    <Select value={regRole} onValueChange={(v) => setRegRole(v as typeof regRole)}>
+                    <Select value={regRole} onValueChange={(v) => { setRegRole(v as typeof regRole); setRoleConfirmed(false); }}>
                       <SelectTrigger id="reg-role">
-                        <SelectValue />
+                        <SelectValue placeholder="Sélectionnez votre rôle" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="externe">Externe (6e–8e année)</SelectItem>
@@ -206,8 +189,10 @@ export default function Login() {
                         <SelectItem value="medecin">Médecin / Chef de service</SelectItem>
                       </SelectContent>
                     </Select>
-                    <p className="text-xs text-muted-foreground">Ce choix sera verrouillé après l’inscription. Une correction nécessitera une demande validée.</p>
+                    <p className="text-sm text-muted-foreground">Ce choix sera verrouillé après l’inscription. Une correction nécessitera une demande validée.</p>
                   </div>
+                  <div className="flex items-start gap-3 rounded-lg border p-3"><Checkbox id="role-confirmation" checked={roleConfirmed} onCheckedChange={value => setRoleConfirmed(value === true)} /><Label htmlFor="role-confirmation" className="text-sm leading-5 font-normal">Je confirme que le rôle sélectionné correspond à ma situation actuelle.</Label></div>
+                  <div className="flex items-start gap-3 rounded-lg border p-3"><Checkbox id="legal-consent" checked={accepted} onCheckedChange={value => setAccepted(value === true)} /><Label htmlFor="legal-consent" className="text-sm leading-5 font-normal">J’accepte les <a href="/terms" target="_blank" className="underline">conditions d’utilisation</a> et la <a href="/privacy" target="_blank" className="underline">politique de confidentialité</a>.</Label></div>
                   {regError && <p className="text-sm text-destructive">{regError}</p>}
                   {regMessage && <p className="text-sm text-[var(--pulseboard-green)]" role="status">{regMessage}</p>}
                   {regMessage && (

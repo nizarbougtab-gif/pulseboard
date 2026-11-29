@@ -52,6 +52,13 @@ export default function ServiceView() {
   const [showGuardDialog, setShowGuardDialog] = useState(false);
   const [guardForm, setGuardForm] = useState({ startsAt: "", endsAt: "", supervisorId: "" });
   const [guardAssignment, setGuardAssignment] = useState({ guardId: "", patientId: "", assignedToId: "", notes: "" });
+  const [guardToEnd, setGuardToEnd] = useState<number | null>(null);
+  const [guardSummary, setGuardSummary] = useState("");
+  const [roleToReject, setRoleToReject] = useState<{ id: number; userName?: string | null } | null>(null);
+  const [roleRejectionNote, setRoleRejectionNote] = useState("");
+  const [leaveServiceConfirm, setLeaveServiceConfirm] = useState(false);
+  const [proposalToReject, setProposalToReject] = useState<{ id: number; subjectName: string } | null>(null);
+  const [proposalRejectionNote, setProposalRejectionNote] = useState("");
   const [messageSection, setMessageSection] = useState<MessageSection>("equipe");
 
   const { data: service, isLoading: serviceLoading } = trpc.services.get.useQuery({ id: serviceId }, { enabled: serviceId > 0 });
@@ -191,7 +198,7 @@ export default function ServiceView() {
   }, [patients, search]);
 
   const stats = useMemo(() => {
-    const critiques = patients.filter(p => p.status === "critique").length;
+    const critiques = patients.filter(p => !p.actualDischarge && p.status === "critique").length;
     const occupied = patients.filter(p => !p.actualDischarge && p.bedNumber).length;
     const withoutBed = patients.filter(p => !p.actualDischarge && !p.bedNumber).length;
     const pendingConsultations = consultations.filter(c => c.status === "en_attente").length;
@@ -292,7 +299,7 @@ export default function ServiceView() {
         <div className="p-3 border-t border-border/50">
           {!isChef && (
             <button
-              onClick={() => { if (confirm("Quitter ce service ?")) leaveService.mutate({ serviceId }); }}
+              onClick={() => setLeaveServiceConfirm(true)}
               className="w-full text-xs text-muted-foreground hover:text-[var(--pulseboard-red)] py-1.5 transition-colors"
             >
               Quitter le service
@@ -303,7 +310,7 @@ export default function ServiceView() {
       </aside>
 
       {/* Main content */}
-      <div className="medboard-main flex flex-col">
+      <div className="medboard-main min-w-0 flex flex-col">
       {/* Top bar */}
       <div className="border-b bg-white px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sm:gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -372,7 +379,7 @@ export default function ServiceView() {
                   <div key={`role-change-${request.id}`} className="rounded-md bg-muted/50 px-2.5 py-2">
                     <div className="flex items-center gap-2">
                       <span className="flex-1"><strong>{request.userName || `Membre #${request.userId}`}</strong> · {ROLE_LABELS[request.currentRole]} → {ROLE_LABELS[request.requestedRole]}<span className="block text-muted-foreground">{request.reason}</span></span>
-                      <Button size="sm" variant="outline" disabled={reviewRoleChange.isPending} onClick={() => { const note = window.prompt("Motif du refus (obligatoire) :"); if (note?.trim()) reviewRoleChange.mutate({ serviceId, requestId: request.id, approved: false, note: note.trim() }); }}>Refuser</Button>
+                      <Button size="sm" variant="outline" disabled={reviewRoleChange.isPending} onClick={() => { setRoleToReject({ id: request.id, userName: request.userName }); setRoleRejectionNote(""); }}>Refuser</Button>
                       <Button size="sm" disabled={reviewRoleChange.isPending} onClick={() => reviewRoleChange.mutate({ serviceId, requestId: request.id, approved: true })}>Valider</Button>
                     </div>
                   </div>
@@ -426,7 +433,7 @@ export default function ServiceView() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b bg-white px-3 sm:px-6 flex items-center gap-2 sm:gap-6 shrink-0 overflow-x-auto overscroll-x-contain">
+      <div aria-label="Navigation du Hall" className="border-b bg-white px-3 sm:px-6 flex items-center gap-2 sm:gap-6 shrink-0 overflow-x-auto overscroll-x-contain">
         {[
           { key: "lits" as TabType, label: "Lits", icon: Bed },
           { key: "garde" as TabType, label: "Garde", icon: Clock },
@@ -437,7 +444,7 @@ export default function ServiceView() {
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`flex shrink-0 items-center gap-2 py-3 px-2 sm:px-1 text-sm border-b-2 transition-all duration-200 ${
+            className={`flex min-h-11 shrink-0 items-center gap-2 py-3 px-2 sm:px-1 text-sm border-b-2 transition-colors duration-200 ${
               activeTab === tab.key
                 ? "border-[var(--pulseboard-green)] text-[var(--pulseboard-green)] font-semibold"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -501,7 +508,8 @@ export default function ServiceView() {
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
-                    className={`min-h-9 shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+                    aria-pressed={filter === f}
+                    className={`min-h-11 shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors duration-200 ${
                       filter === f
                         ? "bg-[var(--pulseboard-green)] text-white"
                         : "bg-white text-muted-foreground hover:bg-gray-100 border border-border/50"
@@ -591,7 +599,7 @@ export default function ServiceView() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><h2 className="font-semibold">Organisation des gardes</h2><p className="text-xs text-muted-foreground">Horaires, superviseur, équipe et patients attribués.</p></div>{can("guard.manage") && hasConfirmedRole && <Button size="sm" className="w-full sm:w-auto min-h-10 bg-[var(--pulseboard-green)] text-white" onClick={() => setShowGuardDialog(true)}><Plus className="w-4 h-4 mr-1" /> Planifier</Button>}</div>
             {guards.length === 0 ? <div className="bg-white border border-dashed rounded-xl py-12 text-center text-muted-foreground"><Clock className="w-10 h-10 mx-auto mb-3 opacity-30" /><p className="text-sm">Aucune garde planifiée</p></div> : guards.map(guard => (
               <div key={guard.id} className={`bg-white rounded-xl border p-4 ${guard.status === "active" ? "border-[var(--pulseboard-green)]" : "border-border/50"}`}>
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3"><div><div className="flex items-center gap-2 flex-wrap"><h3 className="font-semibold text-sm">Garde du {new Date(guard.startsAt).toLocaleDateString("fr-FR")}</h3><Badge className={guard.status === "active" ? "bg-[var(--pulseboard-green-light)] text-[var(--pulseboard-green)]" : guard.status === "ended" ? "bg-gray-100 text-gray-700" : "bg-amber-100 text-amber-800"}>{guard.status === "active" ? "En cours" : guard.status === "ended" ? "Terminée" : "Planifiée"}</Badge></div><p className="text-xs text-muted-foreground mt-1">{new Date(guard.startsAt).toLocaleString("fr-FR")} → {new Date(guard.endsAt).toLocaleString("fr-FR")}</p></div>{can("guard.manage") && hasConfirmedRole && guard.status !== "ended" && <div className="flex gap-2">{guard.status === "scheduled" && <Button size="sm" className="min-h-10 bg-[var(--pulseboard-green)] text-white" onClick={() => setGuardStatus.mutate({ id: guard.id, status: "active" })}>Commencer la garde</Button>}{guard.status === "active" && <Button size="sm" className="min-h-10" variant="outline" onClick={() => { const summary = prompt("Résumé obligatoire de fin de garde :"); if (summary?.trim()) setGuardStatus.mutate({ id: guard.id, status: "ended", summary }); }}>Terminer la garde</Button>}</div>}</div>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3"><div><div className="flex items-center gap-2 flex-wrap"><h3 className="font-semibold text-sm">Garde du {new Date(guard.startsAt).toLocaleDateString("fr-FR")}</h3><Badge className={guard.status === "active" ? "bg-[var(--pulseboard-green-light)] text-[var(--pulseboard-green)]" : guard.status === "ended" ? "bg-gray-100 text-gray-700" : "bg-amber-100 text-amber-800"}>{guard.status === "active" ? "En cours" : guard.status === "ended" ? "Terminée" : "Planifiée"}</Badge></div><p className="text-xs text-muted-foreground mt-1">{new Date(guard.startsAt).toLocaleString("fr-FR")} → {new Date(guard.endsAt).toLocaleString("fr-FR")}</p></div>{can("guard.manage") && hasConfirmedRole && guard.status !== "ended" && <div className="flex gap-2">{guard.status === "scheduled" && <Button size="sm" className="min-h-10 bg-[var(--pulseboard-green)] text-white" onClick={() => setGuardStatus.mutate({ id: guard.id, status: "active" })}>Commencer la garde</Button>}{guard.status === "active" && <Button size="sm" className="min-h-10" variant="outline" onClick={() => { setGuardToEnd(guard.id); setGuardSummary(""); }}>Terminer la garde</Button>}</div>}</div>
                 <div className="mt-3"><p className="text-xs font-semibold mb-1">Équipe</p><div className="flex flex-wrap gap-1">{guard.members.map((m:any) => <Badge key={m.id} variant="outline">{m.userName || `Membre #${m.userId}`} · {m.dutyRole === "student" ? "Étudiant" : m.dutyRole === "supervisor" ? "Superviseur" : "Clinicien"}</Badge>)}</div></div>
                 <div className="mt-3"><p className="text-xs font-semibold mb-1">Patients attribués</p>{guard.assignments.length ? guard.assignments.map((a:any) => <div key={a.id} className="text-xs bg-gray-50 rounded-lg p-2 mb-1">Lit {a.bedNumber || "—"} · {displayPatientName(a.patientFirstName, a.patientLastName)} → membre #{a.assignedToId}{a.notes ? ` · ${a.notes}` : ""}</div>) : <p className="text-xs text-muted-foreground">Aucun patient attribué.</p>}</div>
                 {can("guard.manage") && hasConfirmedRole && guard.status !== "ended" && <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 mt-3"><Select value={guardAssignment.guardId === String(guard.id) ? guardAssignment.patientId || "none" : "none"} onValueChange={v => setGuardAssignment(f => ({ ...f, guardId: String(guard.id), patientId: v === "none" ? "" : v }))}><SelectTrigger><SelectValue placeholder="Patient" /></SelectTrigger><SelectContent><SelectItem value="none">Choisir patient</SelectItem>{patients.filter(p=>!p.actualDischarge).map(p=><SelectItem key={p.id} value={String(p.id)}>Lit {p.bedNumber || "—"} · {displayPatientName(p.firstName, p.lastName)}</SelectItem>)}</SelectContent></Select><Select value={guardAssignment.guardId === String(guard.id) ? guardAssignment.assignedToId || "none" : "none"} onValueChange={v => setGuardAssignment(f => ({ ...f, guardId: String(guard.id), assignedToId: v === "none" ? "" : v }))}><SelectTrigger><SelectValue placeholder="Membre" /></SelectTrigger><SelectContent><SelectItem value="none">Choisir membre</SelectItem>{guard.members.map((m:any)=><SelectItem key={m.userId} value={String(m.userId)}>{m.userName || `Membre #${m.userId}`}</SelectItem>)}</SelectContent></Select><Input placeholder="Consigne" value={guardAssignment.guardId === String(guard.id) ? guardAssignment.notes : ""} onChange={e => setGuardAssignment(f => ({ ...f, guardId: String(guard.id), notes: e.target.value }))} /><Button disabled={guardAssignment.guardId !== String(guard.id) || !guardAssignment.patientId || !guardAssignment.assignedToId || assignGuardPatient.isPending} onClick={() => assignGuardPatient.mutate({ guardId: guard.id, patientId: Number(guardAssignment.patientId), assignedToId: Number(guardAssignment.assignedToId), notes: guardAssignment.notes || undefined })}>Attribuer</Button></div>}
@@ -641,7 +649,7 @@ export default function ServiceView() {
                       </div>
                       {can("decision.review") && hasConfirmedRole && !membership?.provisional ? (
                         <div className="flex gap-2 shrink-0">
-                          <Button size="sm" variant="outline" disabled={reviewDecision.isPending} onClick={() => { const reviewNote = prompt("Pourquoi refusez-vous cette proposition ? (obligatoire)"); if (reviewNote?.trim()) reviewDecision.mutate({ id: proposal.id, approved: false, reviewNote }); }}>
+                          <Button size="sm" variant="outline" disabled={reviewDecision.isPending} onClick={() => { setProposalToReject({ id: proposal.id, subjectName: proposal.subjectName }); setProposalRejectionNote(""); }}>
                             <X className="w-3.5 h-3.5 mr-1" /> Refuser
                           </Button>
                           <Button size="sm" className="bg-[var(--pulseboard-green)] text-white" disabled={reviewDecision.isPending} onClick={() => reviewDecision.mutate({ id: proposal.id, approved: true })}>
@@ -879,6 +887,68 @@ export default function ServiceView() {
 
       <Dialog open={showGuardDialog} onOpenChange={setShowGuardDialog}>
         <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Planifier une garde</DialogTitle></DialogHeader><div className="space-y-3"><div><Label>Début *</Label><Input type="datetime-local" value={guardForm.startsAt} onChange={e => setGuardForm(f => ({ ...f, startsAt: e.target.value }))} /></div><div><Label>Fin *</Label><Input type="datetime-local" value={guardForm.endsAt} onChange={e => setGuardForm(f => ({ ...f, endsAt: e.target.value }))} /></div><div><Label>Superviseur</Label><Select value={guardForm.supervisorId || "none"} onValueChange={v => setGuardForm(f => ({ ...f, supervisorId: v === "none" ? "" : v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">À définir</SelectItem>{members.filter((m:any)=>m.role!=="stagiaire").map((m:any)=><SelectItem key={m.userId} value={String(m.userId)}>{m.userName} · {m.medicalRole}</SelectItem>)}</SelectContent></Select></div><div className="flex gap-2"><Button variant="outline" className="flex-1" onClick={() => setShowGuardDialog(false)}>Annuler</Button><Button className="flex-1 bg-[var(--pulseboard-green)] text-white" disabled={!guardForm.startsAt || !guardForm.endsAt || createGuard.isPending} onClick={() => createGuard.mutate({ serviceId, startsAt: guardForm.startsAt, endsAt: guardForm.endsAt, supervisorId: guardForm.supervisorId ? Number(guardForm.supervisorId) : undefined, memberIds: members.map((m:any)=>m.userId) })}>Planifier</Button></div></div></DialogContent>
+      </Dialog>
+
+      <Dialog open={guardToEnd !== null} onOpenChange={open => { if (!open) setGuardToEnd(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader><DialogTitle>Terminer la garde</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Résumez les événements importants, les patients à surveiller et les actions restant à faire. Ce résumé sera conservé dans l’historique de la garde.</p>
+          <Textarea value={guardSummary} onChange={e => setGuardSummary(e.target.value)} rows={6} maxLength={5000} placeholder="Événements, évolution, tâches en attente, points à transmettre…" />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setGuardToEnd(null)}>Continuer la garde</Button>
+            <Button disabled={!guardToEnd || guardSummary.trim().length < 10 || setGuardStatus.isPending} onClick={() => {
+              if (guardToEnd && guardSummary.trim().length >= 10) {
+                setGuardStatus.mutate({ id: guardToEnd, status: "ended", summary: guardSummary.trim() });
+                setGuardToEnd(null);
+              }
+            }}>Enregistrer le résumé et terminer</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={roleToReject !== null} onOpenChange={open => { if (!open) setRoleToReject(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Refuser le changement de rôle</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">La personne concernée ({roleToReject?.userName || "membre"}) verra le motif. Le refus sera conservé dans l’historique.</p>
+          <div className="space-y-2"><Label htmlFor="role-rejection-note">Motif obligatoire</Label><Textarea id="role-rejection-note" value={roleRejectionNote} onChange={e => setRoleRejectionNote(e.target.value)} maxLength={1000} rows={4} placeholder="Expliquez brièvement la décision…" /></div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRoleToReject(null)}>Annuler</Button>
+            <Button variant="destructive" disabled={!roleToReject || roleRejectionNote.trim().length < 3 || reviewRoleChange.isPending} onClick={() => {
+              if (roleToReject && roleRejectionNote.trim().length >= 3) {
+                reviewRoleChange.mutate({ serviceId, requestId: roleToReject.id, approved: false, note: roleRejectionNote.trim() });
+                setRoleToReject(null);
+              }
+            }}>Confirmer le refus</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={proposalToReject !== null} onOpenChange={open => { if (!open) setProposalToReject(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Refuser la décision proposée</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Élément concerné : {proposalToReject?.subjectName}. Le refus et son motif seront ajoutés au journal des décisions.</p>
+          <div className="space-y-2"><Label htmlFor="proposal-rejection-note">Motif obligatoire</Label><Textarea id="proposal-rejection-note" value={proposalRejectionNote} onChange={e => setProposalRejectionNote(e.target.value)} maxLength={1000} rows={4} placeholder="Expliquez brièvement la décision…" /></div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setProposalToReject(null)}>Annuler</Button>
+            <Button variant="destructive" disabled={!proposalToReject || proposalRejectionNote.trim().length < 3 || reviewDecision.isPending} onClick={() => {
+              if (proposalToReject && proposalRejectionNote.trim().length >= 3) {
+                reviewDecision.mutate({ id: proposalToReject.id, approved: false, reviewNote: proposalRejectionNote.trim() });
+                setProposalToReject(null);
+              }
+            }}>Confirmer le refus</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={leaveServiceConfirm} onOpenChange={setLeaveServiceConfirm}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Quitter ce service ?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Vous perdrez l’accès au Hall de ce service. Un responsable devra vous inviter à nouveau pour le rejoindre.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLeaveServiceConfirm(false)}>Annuler</Button>
+            <Button variant="destructive" disabled={leaveService.isPending} onClick={() => leaveService.mutate({ serviceId })}>Quitter le service</Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
 
       <AdmitPatientDialog

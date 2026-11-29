@@ -28,6 +28,8 @@ export default function Dashboard() {
   const [joinCode, setJoinCode] = useState("");
   const [invitationToken, setInvitationToken] = useState("");
   const [copied, setCopied] = useState<number | null>(null);
+  const { data: dashboardStats } = trpc.dashboard.stats.useQuery();
+  const { data: myServices = [] } = trpc.services.list.useQuery();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -149,6 +151,15 @@ export default function Dashboard() {
             </p>
             <h1 className="text-2xl font-bold mt-1">Bonjour, {user?.name || "Utilisateur"}</h1>
           </div>
+
+          {!!dashboardStats?.totalAlerts && (
+            <section aria-labelledby="actions-heading" className="mb-6 rounded-xl border border-[var(--pulseboard-red)]/25 bg-[var(--pulseboard-red-light)] p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><h2 id="actions-heading" className="flex items-center gap-2 font-semibold text-[var(--pulseboard-red)]"><AlertCircle className="h-5 w-5"/>À traiter</h2><p className="mt-1 text-sm text-foreground">{dashboardStats.totalAlerts} alerte{dashboardStats.totalAlerts > 1 ? "s" : ""} active{dashboardStats.totalAlerts > 1 ? "s" : ""} dans vos services.</p></div>
+                <Button variant="outline" className="min-h-11 border-[var(--pulseboard-red)]/30" disabled={!myServices.length} onClick={() => document.querySelector("[data-first-service]")?.scrollIntoView({ behavior: "smooth", block: "center" })}>Voir mes services</Button>
+              </div>
+            </section>
+          )}
 
           {/* Stats */}
           <DashboardStats />

@@ -24,11 +24,13 @@ export default function BottomNav({ serviceId, activeServiceTab, onServiceTabCha
       { icon: Clock, label: "Hall bientôt", path: "/hall" },
       { icon: User, label: "Profil", path: "/profile" },
     ];
-    return <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-border/50 flex md:hidden z-50 safe-area-bottom">
+    return <nav aria-label="Navigation principale" className="fixed bottom-0 left-0 right-0 z-50 flex border-t border-border/50 bg-background/95 backdrop-blur safe-area-bottom md:hidden">
+      <div className="mx-auto flex w-full max-w-7xl">
       {personalItems.map(({ icon: Icon, label, path }) => {
         const active = location === path || (path !== "/hall" && location.startsWith(path));
-        return <button key={label} onClick={() => navigate(path)} className={`min-h-14 flex-1 flex flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors ${active ? "text-[var(--pulseboard-green)]" : "text-muted-foreground"}`}><Icon className="w-5 h-5"/>{label}</button>;
+        return <button key={label} onClick={() => navigate(path)} aria-current={active ? "page" : undefined} className={`min-h-14 flex-1 flex flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors ${active ? "text-[var(--pulseboard-green)]" : "text-muted-foreground"}`}><Icon className="w-5 h-5"/>{label}</button>;
       })}
+      </div>
     </nav>;
   }
 

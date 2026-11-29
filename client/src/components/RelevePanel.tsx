@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { FileText, Copy, RefreshCw, Clock } from "lucide-react";
+import { FileText, Copy, RefreshCw, Clock, Printer } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -26,8 +26,29 @@ export default function RelevePanel({ serviceId, isOpen, onClose, inline }: Prop
   });
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success("Relève copiée — prête pour WhatsApp");
+    navigator.clipboard.writeText(text).then(
+      () => toast.success("Relève copiée — prête pour WhatsApp"),
+      () => toast.error("Impossible d’accéder au presse-papiers")
+    );
+  };
+
+  const printReleve = () => {
+    if (!currentReleve) return;
+    const printWindow = window.open("", "_blank", "width=900,height=700");
+    if (!printWindow) {
+      toast.error("Autorisez les fenêtres d’impression pour ce site");
+      return;
+    }
+    const title = printWindow.document.createElement("h1");
+    title.textContent = "Relève du service";
+    const content = printWindow.document.createElement("pre");
+    content.textContent = currentReleve;
+    content.style.cssText = "white-space:pre-wrap;font:14px/1.55 system-ui,sans-serif;overflow-wrap:anywhere";
+    printWindow.document.title = "Relève du service — PulseBoard";
+    printWindow.document.body.replaceChildren(title, content);
+    printWindow.document.body.style.cssText = "max-width:800px;margin:40px auto;padding:0 24px;color:#17211b";
+    printWindow.addEventListener("afterprint", () => printWindow.close(), { once: true });
+    printWindow.setTimeout(() => printWindow.print(), 150);
   };
 
   if (!isOpen) return null;
@@ -42,6 +63,9 @@ export default function RelevePanel({ serviceId, isOpen, onClose, inline }: Prop
           <div className="flex gap-3">
             <Button onClick={() => copyToClipboard(currentReleve)} variant="outline" className="flex-1">
               <Copy className="w-4 h-4 mr-2" /> Copier pour WhatsApp
+            </Button>
+            <Button onClick={printReleve} variant="outline" className="min-h-11">
+              <Printer className="w-4 h-4 mr-2" /> Imprimer
             </Button>
             <Button onClick={() => generateReleve.mutate({ serviceId })} variant="outline">
               <RefreshCw className="w-4 h-4 mr-2" /> Régénérer
@@ -76,8 +100,8 @@ export default function RelevePanel({ serviceId, isOpen, onClose, inline }: Prop
             <Clock className="w-4 h-4" /> Relèves précédentes
           </h3>
           <div className="space-y-3">
-            {releves.map(r => (
-              <div key={r.id} className="p-3 rounded-lg bg-white border border-border/50 cursor-pointer hover:border-[var(--pulseboard-green)]/30 transition-colors" onClick={() => setCurrentReleve(r.content)}>
+            {[...releves].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(r => (
+              <button type="button" key={r.id} className="w-full text-left p-3 rounded-lg bg-card border border-border/50 hover:border-[var(--pulseboard-green)]/50 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => setCurrentReleve(r.content)}>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">
                     {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}
@@ -86,7 +110,8 @@ export default function RelevePanel({ serviceId, isOpen, onClose, inline }: Prop
                     {new Date(r.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>
-              </div>
+                <span className="mt-1 inline-flex items-center text-xs text-[var(--pulseboard-green)]"><FileText className="mr-1 h-3 w-3"/>Ouvrir cette relève</span>
+              </button>
             ))}
           </div>
         </div>

@@ -30,7 +30,7 @@ const actionColors: Record<string, string> = {
   consultation_referred: "bg-sky-100 text-sky-700",
   consultation_discharged: "bg-blue-100 text-blue-700",
   patient_updated: "bg-amber-100 text-amber-700",
-  releve_generated: "bg-purple-100 text-purple-700",
+  releve_generated: "bg-[var(--pulseboard-green-light)] text-[var(--pulseboard-green)]",
   service_created: "bg-primary/10 text-primary",
   member_joined: "bg-indigo-100 text-indigo-700",
   medical_observation_created: "bg-teal-100 text-teal-700",

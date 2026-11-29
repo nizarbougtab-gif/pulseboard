@@ -72,7 +72,7 @@ function App() {
           <Toaster />
           <PwaStatus />
           <BetaBanner />
-          <div className={BETA_MODE ? "beta-offset pt-14 sm:pt-12" : undefined}>
+          <div className={BETA_MODE ? "beta-offset" : undefined}>
             <Router />
           </div>
         </TooltipProvider>

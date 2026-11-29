@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
+type ThemePreference = Theme | "system";
 
 interface ThemeContextType {
   theme: Theme;
@@ -21,13 +22,22 @@ export function ThemeProvider({
   defaultTheme = "light",
   switchable = false,
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (switchable) {
-      const stored = localStorage.getItem("theme");
-      return stored === "dark" || stored === "light" ? stored : defaultTheme;
-    }
-    return defaultTheme;
+  const [preference, setPreference] = useState<ThemePreference>(() => {
+    if (!switchable) return defaultTheme;
+    const stored = localStorage.getItem("theme");
+    return stored === "dark" || stored === "light" || stored === "system" ? stored : "system";
   });
+  const [systemTheme, setSystemTheme] = useState<Theme>(() =>
+    window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  );
+  const theme = preference === "system" ? systemTheme : preference;
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const updateSystemTheme = (event: MediaQueryListEvent) => setSystemTheme(event.matches ? "dark" : "light");
+    media.addEventListener("change", updateSystemTheme);
+    return () => media.removeEventListener("change", updateSystemTheme);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -38,13 +48,13 @@ export function ThemeProvider({
     }
 
     if (switchable) {
-      localStorage.setItem("theme", theme);
+      localStorage.setItem("theme", preference);
     }
-  }, [theme, switchable]);
+  }, [theme, preference, switchable]);
 
   const toggleTheme = switchable
     ? () => {
-        setTheme(prev => (prev === "light" ? "dark" : "light"));
+        setPreference(theme === "light" ? "dark" : "light");
       }
     : undefined;
 

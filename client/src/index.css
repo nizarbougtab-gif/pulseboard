@@ -30,12 +30,12 @@
   --color-chart-5: oklch(0.7 0.1 80);
   --color-sidebar: oklch(0.98 0.005 145);
   --color-sidebar-foreground: oklch(0.25 0.02 145);
-  --color-sidebar-primary: #00853F;
+  --color-sidebar-primary: #00853f;
   --color-sidebar-primary-foreground: oklch(1 0 0);
   --color-sidebar-accent: oklch(0.94 0.015 145);
   --color-sidebar-accent-foreground: oklch(0.25 0.02 145);
   --color-sidebar-border: oklch(0.92 0.01 145);
-  --color-sidebar-ring: #00853F;
+  --color-sidebar-ring: #00853f;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
@@ -45,29 +45,31 @@
 
 :root.dark {
   color-scheme: dark;
-  --color-background: oklch(0.17 0.015 155);
-  --color-foreground: oklch(0.94 0.01 145);
-  --color-card: oklch(0.21 0.018 155);
-  --color-card-foreground: oklch(0.94 0.01 145);
-  --color-popover: oklch(0.23 0.018 155);
-  --color-popover-foreground: oklch(0.94 0.01 145);
-  --color-primary: #3fbf7a;
-  --color-primary-foreground: oklch(0.15 0.02 155);
-  --color-secondary: oklch(0.27 0.02 155);
-  --color-secondary-foreground: oklch(0.91 0.01 145);
-  --color-muted: oklch(0.25 0.018 155);
-  --color-muted-foreground: oklch(0.7 0.02 145);
-  --color-accent: oklch(0.28 0.025 155);
-  --color-accent-foreground: oklch(0.93 0.01 145);
-  --color-border: oklch(0.34 0.02 155);
-  --color-input: oklch(0.32 0.02 155);
-  --color-ring: #3fbf7a;
-  --color-sidebar: oklch(0.19 0.016 155);
-  --color-sidebar-foreground: oklch(0.91 0.01 145);
-  --color-sidebar-accent: oklch(0.27 0.02 155);
-  --color-sidebar-accent-foreground: oklch(0.91 0.01 145);
-  --color-sidebar-border: oklch(0.32 0.02 155);
-  --pulseboard-green-light: rgba(0, 133, 63, 0.18);
+  --color-background: #0c1511;
+  --color-foreground: #edf5ef;
+  --color-card: #152219;
+  --color-card-foreground: #edf5ef;
+  --color-popover: #18271e;
+  --color-popover-foreground: #edf5ef;
+  --color-primary: #00853F;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #203128;
+  --color-secondary-foreground: #e5efe8;
+  --color-muted: #203128;
+  --color-muted-foreground: #afc0b4;
+  --color-accent: #253a2c;
+  --color-accent-foreground: #edf5ef;
+  --color-border: #234031;
+  --color-input: #294536;
+  --color-ring: #00853F;
+  --color-sidebar: #101b15;
+  --color-sidebar-foreground: #e5efe8;
+  --color-sidebar-accent: #203128;
+  --color-sidebar-accent-foreground: #edf5ef;
+  --color-sidebar-border: #234031;
+  --pulseboard-green: #50c982;
+  --pulseboard-green-dark: #a2e5bd;
+  --pulseboard-green-light: rgba(80, 201, 130, 0.16);
   --pulseboard-red-light: rgba(217, 43, 53, 0.16);
   --pulseboard-amber-light: rgba(200, 122, 0, 0.16);
   --pulseboard-blue-light: rgba(26, 86, 160, 0.2);
@@ -75,9 +77,10 @@
 
 /* PulseBoard Sénégal Custom Properties */
 :root {
+  --beta-banner-height: 0px;
   --pulseboard-green: #00853F;
-  --pulseboard-green-dark: #005f2d;
-  --pulseboard-green-light: rgba(0, 133, 63, 0.08);
+  --pulseboard-green-dark: #005F2D;
+  --pulseboard-green-light: rgba(0, 133, 63, 0.1);
   --pulseboard-red: #D92B35;
   --pulseboard-red-light: rgba(217, 43, 53, 0.08);
   --pulseboard-amber: #c87a00;
@@ -91,6 +94,10 @@
 @layer base {
   * {
     @apply border-border;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;
@@ -127,7 +134,7 @@
   width: 250px;
   min-width: 250px;
   height: 100vh;
-  background: #fafbf9;
+  background: var(--color-sidebar);
   border-right: 1px solid oklch(0.92 0.01 145);
   display: flex;
   flex-direction: column;
@@ -139,16 +146,22 @@
 }
 
 .beta-offset .medboard-sidebar {
-  top: 48px;
-  height: calc(100vh - 48px);
+  top: var(--beta-banner-height);
+  height: calc(100dvh - var(--beta-banner-height));
 }
 
 .medboard-main {
   margin-left: 250px;
+  width: calc(100% - 250px);
+  max-width: calc(100% - 250px);
+  min-width: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
+
+.medboard-main > * { min-width: 0; max-width: 100%; }
 
 /* Status badges */
 .status-critique { background: var(--pulseboard-red-light); color: var(--pulseboard-red); }
@@ -157,7 +170,7 @@
 
 /* Day badge */
 .day-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 6px;
@@ -170,7 +183,7 @@
 
 /* Urgency tag */
 .urg-tag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 20px;
@@ -228,8 +241,6 @@
 .transition-smooth { transition: all 0.2s var(--ease-out); }
 
 /* Button active state */
-button:active { transform: scale(0.97); }
-
 /* Tab active indicator */
 .tab-active {
   position: relative;
@@ -253,25 +264,27 @@ button:active { transform: scale(0.97); }
 .consult-status-reporte { color: var(--pulseboard-red); }
 
 /* Responsive */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .medboard-sidebar { display: none; }
-  .medboard-main { margin-left: 0; }
-  .medboard-main > div { padding-bottom: 4.5rem; }
+  .medboard-main {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
 }
 
-@media (max-width: 640px) {
-  .beta-offset .medboard-sidebar { top: 56px; height: calc(100vh - 56px); }
+@media (min-width: 640px) {
+  .beta-offset { --beta-banner-height: 48px; }
+}
+
+.beta-offset { --beta-banner-height: 56px; padding-top: var(--beta-banner-height); }
+.beta-offset .medboard-sidebar {
+  top: var(--beta-banner-height);
+  height: calc(100dvh - var(--beta-banner-height));
 }
 
 /* Keep the personal-carnet landing page on the same PulseBoard green palette. */
-.pulseboard-launch .bg-violet-50,
-.pulseboard-launch .bg-violet-100 { background-color: var(--pulseboard-green-light) !important; }
-.pulseboard-launch .text-violet-800,
-.pulseboard-launch .text-violet-700 { color: var(--pulseboard-green-dark) !important; }
-.pulseboard-launch .border-violet-200 { border-color: color-mix(in srgb, var(--pulseboard-green) 25%, white) !important; }
-.pulseboard-launch main > section:first-child > div:first-child {
-  background-image: radial-gradient(circle at 80% 10%, rgba(16,185,129,.14), transparent 32%), radial-gradient(circle at 8% 85%, rgba(16,185,129,.05), transparent 28%) !important;
-}
 
 /* Dark theme surfaces for app screens that still use fixed neutral utility colors. */
 .dark body { background: var(--color-background); color: var(--color-foreground); }
@@ -280,6 +293,24 @@ button:active { transform: scale(0.97); }
 .dark .bg-gray-50 { background-color: var(--color-background) !important; }
 .dark .bg-gray-100,
 .dark .bg-gray-200 { background-color: var(--color-muted) !important; }
+.dark .bg-emerald-50,
+.dark .bg-emerald-100,
+.dark .bg-green-50,
+.dark .bg-green-100 { background-color: color-mix(in srgb, var(--pulseboard-green) 18%, var(--color-card)) !important; }
+.dark .bg-amber-50,
+.dark .bg-amber-100 { background-color: color-mix(in srgb, var(--pulseboard-amber) 18%, var(--color-card)) !important; }
+.dark .bg-red-50,
+.dark .bg-red-100 { background-color: color-mix(in srgb, var(--pulseboard-red) 18%, var(--color-card)) !important; }
+.dark .bg-blue-50,
+.dark .bg-blue-100 { background-color: color-mix(in srgb, var(--pulseboard-blue) 18%, var(--color-card)) !important; }
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-green-700,
+.dark .text-green-800 { color: #77d49b !important; }
+.dark .text-amber-800,
+.dark .text-amber-900 { color: #f2c36f !important; }
+.dark .text-red-700,
+.dark .text-red-800 { color: #ff8e94 !important; }
 .dark [class~="bg-[#f7f8f6]"],
 .dark [class~="bg-[#f7faf8]"] { background-color: var(--color-background) !important; }
 .dark .text-gray-900,
@@ -293,7 +324,7 @@ button:active { transform: scale(0.97); }
 .dark .medboard-sidebar { background: var(--color-sidebar); border-color: var(--color-sidebar-border); }
 .dark .note-box { background: var(--color-muted); color: var(--color-foreground); border-color: var(--color-border); }
 .dark [class~="text-[var(--pulseboard-green-dark)]"] { color: #8be0ae !important; }
-.dark [class~="hover:bg-[var(--pulseboard-green-dark)]"]:hover { background-color: #006b38 !important; }
+.dark [class~="hover:bg-[var(--pulseboard-green-dark)]"]:hover { background-color: #005F2D !important; }
 
 /* The public landing page keeps its intentionally light marketing palette. */
 .dark .pulseboard-launch { background: #f7faf8 !important; color: #0f172a !important; color-scheme: light; }
@@ -305,3 +336,39 @@ button:active { transform: scale(0.97); }
 .dark .pulseboard-launch .text-slate-950 { color: #0f172a !important; }
 .dark .pulseboard-launch .text-slate-600 { color: #475569 !important; }
 .dark .pulseboard-launch .text-slate-500 { color: #64748b !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px; }
+  button:not([data-no-touch-target]) { min-height: 44px; }
+}
+
+/* Keep legacy captions readable instead of shrinking essential metadata to 10–11px. */
+[class~="text-[10px]"], [class~="text-[11px]"] { font-size: 0.75rem; }
+
+/* Landing utility colors resolve to the single approved PulseBoard brand green. */
+.pulseboard-launch .bg-emerald-700,
+.pulseboard-launch .hover\:bg-emerald-800:hover { background-color: var(--pulseboard-green) !important; }
+.pulseboard-launch .bg-emerald-800 { background-color: var(--pulseboard-green-dark) !important; }
+.pulseboard-launch .text-emerald-700,
+.pulseboard-launch .text-emerald-800,
+.pulseboard-launch .text-emerald-900,
+.pulseboard-launch .hover\:text-emerald-800:hover { color: var(--pulseboard-green-dark) !important; }
+.pulseboard-launch .text-emerald-700 { color: var(--pulseboard-green) !important; }
+.pulseboard-launch .bg-emerald-50,
+.pulseboard-launch .bg-emerald-100 { background-color: var(--pulseboard-green-light) !important; }
+.pulseboard-launch .border-emerald-200 { border-color: color-mix(in srgb, var(--pulseboard-green) 25%, white) !important; }
+.pulseboard-launch .border-emerald-950\/10 { border-color: color-mix(in srgb, var(--pulseboard-green) 10%, transparent) !important; }
+.pulseboard-launch .text-emerald-100 { color: #e3f7eb !important; }
+.pulseboard-launch .text-emerald-200 { color: #c5efd5 !important; }
+.pulseboard-launch .bg-emerald-200\/25 { background-color: color-mix(in srgb, var(--pulseboard-green) 10%, transparent) !important; }
+.pulseboard-launch .shadow-emerald-950\/10,
+.pulseboard-launch .shadow-emerald-900\/15 { --tw-shadow-color: color-mix(in srgb, var(--pulseboard-green) 12%, transparent) !important; }
