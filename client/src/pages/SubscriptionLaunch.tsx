@@ -23,7 +23,7 @@ export default function SubscriptionLaunch() {
     onError: error => toast.error(error.message),
   });
 
-  return <main className="min-h-screen bg-[#f7f8f6] p-4 md:p-8"><div className="mx-auto max-w-5xl">
+  return <main className="min-h-screen bg-background p-4 md:p-8"><div className="mx-auto max-w-5xl">
     <Button variant="ghost" onClick={() => navigate("/mon-stage")}><ArrowLeft className="mr-2 h-4 w-4"/>Retour au carnet</Button>
     <div className="my-7"><h1 className="text-3xl font-bold">Mon offre PulseBoard</h1><p className="mt-2 text-muted-foreground">Votre carnet reste consultable même lorsque la limite gratuite est atteinte.</p>{data && <div className="mt-4 flex flex-wrap gap-2"><Badge>Offre : {data.plan === "carnet_pro" ? "Carnet Pro" : "Essai gratuit"}</Badge><Badge variant="outline">{data.usage.cases}/3 cas gratuits utilisés</Badge></div>}</div>
     <div className="grid gap-4 md:grid-cols-3">

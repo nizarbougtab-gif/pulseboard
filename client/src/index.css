@@ -67,9 +67,7 @@
   --color-sidebar-accent: oklch(0.27 0.02 155);
   --color-sidebar-accent-foreground: oklch(0.91 0.01 145);
   --color-sidebar-border: oklch(0.32 0.02 155);
-  --pulseboard-green: #35b876;
-  --pulseboard-green-dark: #8be0ae;
-  --pulseboard-green-light: rgba(53, 184, 118, 0.16);
+  --pulseboard-green-light: rgba(0, 133, 63, 0.18);
   --pulseboard-red-light: rgba(217, 43, 53, 0.16);
   --pulseboard-amber-light: rgba(200, 122, 0, 0.16);
   --pulseboard-blue-light: rgba(26, 86, 160, 0.2);
@@ -288,9 +286,12 @@ button:active { transform: scale(0.97); }
 /* Dark theme surfaces for app screens that still use fixed neutral utility colors. */
 .dark body { background: var(--color-background); color: var(--color-foreground); }
 .dark .bg-white { background-color: var(--color-card) !important; }
+.dark [class~="bg-white/90"] { background-color: color-mix(in srgb, var(--color-card) 92%, transparent) !important; }
 .dark .bg-gray-50 { background-color: var(--color-background) !important; }
 .dark .bg-gray-100,
 .dark .bg-gray-200 { background-color: var(--color-muted) !important; }
+.dark [class~="bg-[#f7f8f6]"],
+.dark [class~="bg-[#f7faf8]"] { background-color: var(--color-background) !important; }
 .dark .text-gray-900,
 .dark .text-gray-800,
 .dark .text-gray-700,
@@ -301,3 +302,16 @@ button:active { transform: scale(0.97); }
 .dark .text-slate-500 { color: var(--color-muted-foreground) !important; }
 .dark .medboard-sidebar { background: var(--color-sidebar); border-color: var(--color-sidebar-border); }
 .dark .note-box { background: var(--color-muted); color: var(--color-foreground); border-color: var(--color-border); }
+.dark [class~="text-[var(--pulseboard-green-dark)]"] { color: #8be0ae !important; }
+.dark [class~="hover:bg-[var(--pulseboard-green-dark)]"]:hover { background-color: #006b38 !important; }
+
+/* The public landing page keeps its intentionally light marketing palette. */
+.dark .pulseboard-launch { background: #f7faf8 !important; color: #0f172a !important; color-scheme: light; }
+.dark .pulseboard-launch .bg-white,
+.dark .pulseboard-launch [class~="bg-white/90"] { background-color: #fff !important; }
+.dark .pulseboard-launch .bg-gray-50 { background-color: #f7faf8 !important; }
+.dark .pulseboard-launch .bg-gray-100,
+.dark .pulseboard-launch .bg-gray-200 { background-color: #f3f4f6 !important; }
+.dark .pulseboard-launch .text-slate-950 { color: #0f172a !important; }
+.dark .pulseboard-launch .text-slate-600 { color: #475569 !important; }
+.dark .pulseboard-launch .text-slate-500 { color: #64748b !important; }

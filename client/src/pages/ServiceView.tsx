@@ -450,7 +450,7 @@ export default function ServiceView() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto bg-[#f7f8f6]">
+      <div className="flex-1 overflow-y-auto bg-background">
         {activeTab === "lits" && (
           <div className="p-3 sm:p-6">
             {/* Stats */}

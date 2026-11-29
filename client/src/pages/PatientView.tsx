@@ -240,7 +240,7 @@ export default function PatientView() {
       </aside>
 
       {/* Main content */}
-      <div className="medboard-main flex flex-col bg-[#f7f8f6]">
+      <div className="medboard-main flex flex-col bg-background">
       {/* Header */}
       <div className="bg-white border-b px-3 sm:px-6 py-3 sm:py-4 shrink-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

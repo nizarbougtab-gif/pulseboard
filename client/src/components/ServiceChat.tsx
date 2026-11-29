@@ -211,7 +211,7 @@ export default function ServiceChat({ serviceId, isOpen, onClose, inline }: Prop
   // Inline mode
   if (inline) {
     return (
-      <div className="bg-[#f7f8f6] rounded-xl border border-border/50 flex flex-col">
+      <div className="bg-background rounded-xl border border-border/50 flex flex-col">
         <div className="px-4 py-3 border-b border-border/50 bg-white rounded-t-xl">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-[var(--pulseboard-green)]" />
