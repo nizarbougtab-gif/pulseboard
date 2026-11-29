@@ -96,9 +96,6 @@ export default function Login() {
                       required
                     />
                   </div>
-                  <button type="button" onClick={() => navigate("/forgot-password")} className="text-sm text-[var(--pulseboard-green)] hover:underline">
-                    Mot de passe oublié ?
-                  </button>
                   <div className="space-y-2">
                     <Label htmlFor="password">Mot de passe</Label>
                     <Input
@@ -108,6 +105,11 @@ export default function Login() {
                       onChange={(e) => setLoginPassword(e.target.value)}
                       required
                     />
+                  </div>
+                  <div className="flex justify-end">
+                    <button type="button" onClick={() => navigate("/forgot-password")} className="text-sm text-[var(--pulseboard-green)] hover:underline">
+                      Mot de passe oublié ?
+                    </button>
                   </div>
                   {loginError && <p className="text-sm text-destructive">{loginError}</p>}
                   {loginMessage && <p className="text-sm text-[var(--pulseboard-green)]" role="status">{loginMessage}</p>}
