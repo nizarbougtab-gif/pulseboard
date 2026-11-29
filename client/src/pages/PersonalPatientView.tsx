@@ -20,6 +20,7 @@ export default function PersonalPatientView() {
   const [activeTab, setActiveTab] = useState<Tab>("notes");
   const [showNoteDialog, setShowNoteDialog] = useState(false);
   const [showTaskDialog, setShowTaskDialog] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [showVitalsDialog, setShowVitalsDialog] = useState(false);
   const [showObsDialog, setShowObsDialog] = useState(false);
   const [correctionTarget, setCorrectionTarget] = useState<null | { kind: "vitals" | "observation"; id: number; createdAt: Date | string }>(null);
@@ -43,6 +44,10 @@ export default function PersonalPatientView() {
   });
   const addTask = trpc.personalPatients.addTask.useMutation({
     onSuccess: () => { utils.personalPatients.tasks.invalidate(); setShowTaskDialog(false); setTaskForm({ title: "", description: "", priority: "medium" }); toast.success("Tâche ajoutée"); },
+  });
+  const updateTask = trpc.personalPatients.updateTask.useMutation({
+    onSuccess: () => { utils.personalPatients.tasks.invalidate(); setShowTaskDialog(false); setEditingTaskId(null); setTaskForm({ title: "", description: "", priority: "medium" }); toast.success("Tâche modifiée"); },
+    onError: error => toast.error(error.message),
   });
   const completeTask = trpc.personalPatients.completeTask.useMutation({
     onSuccess: () => { utils.personalPatients.tasks.invalidate(); },
@@ -164,6 +169,9 @@ export default function PersonalPatientView() {
                   <p className={`text-sm font-medium ${t.status === "completed" ? "line-through text-muted-foreground" : ""}`}>{t.title}</p>
                   {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
                 </div>
+                <button type="button" aria-label={`Modifier la tâche : ${t.title}`} onClick={() => { setEditingTaskId(t.id); setTaskForm({ title: t.title, description: t.description || "", priority: t.priority || "medium" }); setShowTaskDialog(true); }} className="text-muted-foreground hover:text-[var(--pulseboard-green)]">
+                  <Pencil className="w-4 h-4" />
+                </button>
                 <button onClick={() => deleteTask.mutate({ id: t.id })} className="text-muted-foreground hover:text-[var(--pulseboard-red)] text-xs">✕</button>
               </div>
             ))}
@@ -265,9 +273,9 @@ export default function PersonalPatientView() {
       </Dialog>
 
       {/* Task dialog */}
-      <Dialog open={showTaskDialog} onOpenChange={setShowTaskDialog}>
+      <Dialog open={showTaskDialog} onOpenChange={open => { setShowTaskDialog(open); if (!open) { setEditingTaskId(null); setTaskForm({ title: "", description: "", priority: "medium" }); } }}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>Nouvelle tâche</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editingTaskId === null ? "Nouvelle tâche" : "Modifier la tâche"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <Input placeholder="Titre de la tâche" value={taskForm.title} onChange={e => setTaskForm(p => ({ ...p, title: e.target.value }))} />
             <Input placeholder="Description (optionnel)" value={taskForm.description} onChange={e => setTaskForm(p => ({ ...p, description: e.target.value }))} />
@@ -283,7 +291,12 @@ export default function PersonalPatientView() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowTaskDialog(false)}>Annuler</Button>
-            <Button className="bg-[var(--pulseboard-green)] text-white" disabled={!taskForm.title.trim()} onClick={() => addTask.mutate({ personalPatientId: patientId, ...taskForm })}>Ajouter</Button>
+            <Button className="bg-[var(--pulseboard-green)] text-white" disabled={!taskForm.title.trim() || updateTask.isPending || addTask.isPending}
+              onClick={() => editingTaskId === null
+                ? addTask.mutate({ personalPatientId: patientId, ...taskForm })
+                : updateTask.mutate({ id: editingTaskId, ...taskForm })}>
+              {editingTaskId === null ? "Ajouter" : "Enregistrer"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

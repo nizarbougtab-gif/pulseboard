@@ -1361,6 +1361,14 @@ export async function createPersonalTask(data: { userId: number; personalPatient
   return id;
 }
 
+export async function updatePersonalTask(id: number, userId: number, data: { title: string; description?: string; priority: "low" | "medium" | "high" | "urgent" }) {
+  const db = getDb();
+  const updated = await db.update(personalTasks).set(data)
+    .where(and(eq(personalTasks.id, id), eq(personalTasks.userId, userId)))
+    .returning({ id: personalTasks.id });
+  return updated.length > 0;
+}
+
 export async function completePersonalTask(id: number, userId: number) {
   const db = getDb();
   await db.update(personalTasks).set({ status: "completed", completedAt: new Date() })

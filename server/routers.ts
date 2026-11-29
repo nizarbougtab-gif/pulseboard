@@ -1689,6 +1689,17 @@ export const appRouter = router({
       await requirePersonalPatient(input.personalPatientId, ctx.user.id);
       return db.createPersonalTask({ ...input, userId: ctx.user.id });
     }),
+    updateTask: protectedProcedure.input(z.object({
+      id: z.number().int().positive(),
+      title: z.string().trim().min(1).max(200),
+      description: z.string().trim().max(1000).optional(),
+      priority: z.enum(["low", "medium", "high", "urgent"]),
+    })).mutation(async ({ ctx, input }) => {
+      const { id, ...data } = input;
+      const updated = await db.updatePersonalTask(id, ctx.user.id, data);
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Tâche introuvable." });
+      return { success: true };
+    }),
     completeTask: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ ctx, input }) => {
       return db.completePersonalTask(input.id, ctx.user.id);
     }),
