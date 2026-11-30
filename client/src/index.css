@@ -296,6 +296,7 @@ html.dark,
 .dark body,
 .dark #root,
 .dark .bg-background,
+.dark [class~="bg-background/80"],
 .dark [class~="bg-background/95"] { background-color: var(--color-background) !important; color: var(--color-foreground); }
 .dark .bg-card { background-color: var(--color-card) !important; }
 .dark .bg-popover { background-color: var(--color-popover) !important; }
