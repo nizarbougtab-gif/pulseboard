@@ -2,12 +2,12 @@ import PulseBoardBrand from "@/components/PulseBoardBrand";
 
 export function Privacy() {
   return <LegalPage title="Politique de confidentialité">
-    <p>Version bêta — mise à jour du 5 septembre 2026.</p>
-    <h2>Données traitées</h2><p>PulseBoard traite les informations de compte, le rôle déclaré, les journaux de sécurité, les retours transmis pendant la bêta et les données saisies dans le carnet. Dans le carnet personnel, les patients sont pseudonymisés par les deux premières lettres du prénom, l’initiale du nom, leur âge en années et un code de cas. Le carnet personnel ne conserve ni nom complet, ni téléphone, ni date de naissance. La liste d’attente du Hall conserve le nom, l’adresse e-mail, le profil, l’hôpital, le service et, seulement s’il est fourni, le téléphone du demandeur.</p>
+    <p>Version bêta — mise à jour du 30 novembre 2026.</p>
+    <h2>Données traitées</h2><p>PulseBoard traite les informations de compte, le rôle déclaré, les journaux de sécurité, les retours transmis pendant la bêta et les données saisies dans le carnet. Les retours du formulaire sont enregistrés dans la base de PulseBoard et une notification contenant le type, la note et le message est envoyée à support.pulseboard@gmail.com via Resend. Si la notification échoue, l’utilisateur en est informé et peut écrire directement au support. Dans le carnet personnel, les patients sont pseudonymisés par les deux premières lettres du prénom, l’initiale du nom, leur âge en années et un code de cas. Le carnet personnel ne conserve ni nom complet, ni téléphone, ni date de naissance. La liste d’attente du Hall conserve le nom, l’adresse e-mail, le profil, l’hôpital, le service et, seulement s’il est fourni, le téléphone du demandeur.</p>
     <h2>Finalités et accès</h2><p>Ces données servent à fournir le carnet de stage, sécuriser les comptes, gérer les abonnements et prévenir les personnes inscrites de l’ouverture du Hall de service. Le Hall collectif n’est pas ouvert pendant cette première phase de lancement.</p>
     <h2>Conservation et droits</h2><p>Vous pouvez exporter les données de votre carnet et demander la suppression du compte depuis le profil. Une demande de suppression est vérifiée avant exécution afin d'éviter une perte ou une suppression frauduleuse.</p>
     <h2>Données de santé</h2><p>La version bêta accepte exclusivement des patients et des informations entièrement fictifs. Il est interdit de copier un dossier réel en modifiant seulement l’identité. Cette restriction restera active tant que les formalités réglementaires, les contrats avec les établissements et l’hébergement de production n’auront pas été validés.</p>
-    <h2>Contact</h2><p>Le responsable et l'adresse de contact définitifs doivent être renseignés avant l'ouverture publique.</p>
+    <h2>Contact</h2><p>Pour les questions concernant la bêta ou le support : <a className="underline text-foreground" href="mailto:support.pulseboard@gmail.com">support.pulseboard@gmail.com</a>. L’identité et l’adresse du responsable du traitement restent à compléter avant l’ouverture publique.</p>
   </LegalPage>;
 }
 

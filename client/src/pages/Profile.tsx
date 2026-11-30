@@ -14,7 +14,6 @@ import { ArrowLeft, User, Building2, Stethoscope, Save, Download, CreditCard, Tr
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { HALL_SERVICE_ENABLED } from "@/lib/features";
-import BetaFeedback from "@/components/BetaFeedback";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -212,7 +211,6 @@ export default function Profile() {
           <CardHeader><CardTitle>Abonnement et données</CardTitle></CardHeader>
           <CardContent className="space-y-3">
               <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/subscription")}><CreditCard className="w-4 h-4 mr-2" />Voir mon offre</Button>
-              <BetaFeedback />
               <Button variant="outline" className="w-full justify-start" disabled={exportData.isPending} onClick={() => exportData.mutate()}><Download className="w-4 h-4 mr-2" />Exporter les données de mon carnet</Button>
               <p className="text-xs text-muted-foreground">Consultez aussi la <a className="underline" href="/privacy">politique de confidentialité</a> et les <a className="underline" href="/terms">conditions d'utilisation</a>.</p>
           </CardContent>

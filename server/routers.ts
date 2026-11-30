@@ -173,7 +173,7 @@ function publicAppUrl(req: { protocol: string; get(name: string): string | undef
   return (ENV.publicAppUrl || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
 }
 
-async function sendAccountEmail(to: string, subject: string, text: string) {
+async function sendAccountEmail(to: string, subject: string, text: string, replyTo?: string) {
   if (!ENV.resendApiKey) {
     if (!ENV.isProduction) console.info(`[PulseBoard email dev] ${to} — ${subject}\n${text}`);
     return false;
@@ -181,7 +181,7 @@ async function sendAccountEmail(to: string, subject: string, text: string) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${ENV.resendApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: ENV.emailFrom, to: [to], subject, text }),
+    body: JSON.stringify({ from: ENV.emailFrom, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject, text }),
   });
   if (!response.ok) throw new Error("L'envoi de l'email a échoué");
   return true;
@@ -231,7 +231,18 @@ export const appRouter = router({
     })).mutation(async ({ ctx, input }) => {
       const { containsNoPatientData: _confirmation, ...feedback } = input;
       const id = await db.createBetaFeedback({ ...feedback, userId: ctx.user.id });
-      return { success: true, id };
+      let emailSent = false;
+      try {
+        emailSent = await sendAccountEmail(
+          ENV.supportEmail,
+          `[PulseBoard bêta] ${feedback.category} — ${feedback.rating}/5`,
+          `Un retour bêta a été reçu.\n\nType : ${feedback.category}\nNote : ${feedback.rating}/5\n\nMessage :\n${feedback.message}`,
+          ENV.supportEmail,
+        );
+      } catch (error) {
+        console.warn("[PulseBoard] Notification e-mail du retour bêta non envoyée:", error instanceof Error ? error.message : "erreur inconnue");
+      }
+      return { success: true, id, emailSent };
     }),
   }),
   launch: router({

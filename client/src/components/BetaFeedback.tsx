@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MessageSquareText } from "lucide-react";
+import { Mail, MessageSquareText } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -20,8 +20,9 @@ export default function BetaFeedback() {
   const [containsNoPatientData, setContainsNoPatientData] = useState(false);
 
   const submit = trpc.beta.submitFeedback.useMutation({
-    onSuccess: () => {
-      toast.success("Merci, votre retour bêta a été transmis.");
+    onSuccess: result => {
+      if (result.emailSent) toast.success("Merci, votre retour a été transmis au support.");
+      else toast.message("Avis enregistré. Vous pouvez aussi écrire au support : support.pulseboard@gmail.com");
       setOpen(false);
       setMessage("");
       setContainsNoPatientData(false);
@@ -33,8 +34,14 @@ export default function BetaFeedback() {
 
   return (
     <>
-      <Button type="button" variant="outline" className="w-full justify-start" onClick={() => setOpen(true)}>
-        <MessageSquareText className="mr-2 h-4 w-4" /> Donner mon avis
+      <Button
+        type="button"
+        size="lg"
+        aria-label="Donner un avis ou une suggestion"
+        className="fixed bottom-6 right-6 z-[60] min-h-11 rounded-md bg-primary px-4 text-primary-foreground shadow-lg hover:bg-primary/90 hover:shadow-xl max-md:bottom-[calc(5rem+env(safe-area-inset-bottom))] max-md:right-4 max-md:size-12 max-md:rounded-full max-md:p-0"
+        onClick={() => setOpen(true)}
+      >
+        <MessageSquareText className="h-4 w-4" /> <span className="max-md:sr-only">Donner mon avis</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -43,6 +50,9 @@ export default function BetaFeedback() {
             <DialogTitle>Retour sur la bêta PulseBoard</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Votre retour sera enregistré dans PulseBoard et notifié au support par e-mail. N’incluez aucune donnée de patient.
+            </p>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Type de retour</Label>
@@ -82,12 +92,18 @@ export default function BetaFeedback() {
               <span>Je confirme que mon message ne contient aucune information relative à un patient, même fictif.</span>
             </label>
             <Button
-              className="w-full bg-amber-500 text-amber-950 hover:bg-amber-400"
+              className="w-full"
               disabled={message.trim().length < 10 || !containsNoPatientData || submit.isPending}
               onClick={() => submit.mutate({ category, rating: Number(rating), message, containsNoPatientData: true })}
             >
               {submit.isPending ? "Envoi…" : "Envoyer mon retour"}
             </Button>
+            <a
+              href="mailto:support.pulseboard@gmail.com?subject=Retour%20PulseBoard"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Mail className="h-4 w-4" /> Écrire à support.pulseboard@gmail.com
+            </a>
           </div>
         </DialogContent>
       </Dialog>
