@@ -14,7 +14,7 @@ import { ROLE_LABELS, ROLE_COLORS, type MedicalRole } from "@/lib/permissions";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, BookOpen, CheckCircle, Clock, FileText, UserRound,
-  Stethoscope, Award, BarChart2, ListChecks, ChevronRight, LogOut, Activity, Printer, Lock, ShieldCheck, FlaskConical
+  Stethoscope, Award, BarChart2, ListChecks, ChevronRight, LogOut, Activity, ClipboardPlus, Printer, Lock, ShieldCheck, FlaskConical
 } from "lucide-react";
 import { useState } from "react";
 import BottomNav from "@/components/BottomNav";
@@ -245,7 +245,7 @@ export default function MonStage() {
           <div className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-3">
               <Button className="min-h-11 bg-[var(--pulseboard-green)] text-white" onClick={() => setShowAdmitDialog(true)}><Plus className="w-4 h-4 mr-2" />Ajouter un cas fictif</Button>
-              <Button variant="outline" className="min-h-11" onClick={() => setShowProcedureDialog(true)}><Activity className="w-4 h-4 mr-2" />Documenter un geste</Button>
+              <Button variant="outline" className="min-h-11 dark:bg-card dark:text-foreground dark:border-border dark:hover:bg-accent dark:hover:text-foreground" onClick={() => setShowProcedureDialog(true)}><ClipboardPlus className="w-4 h-4 mr-2" />Documenter un geste</Button>
               <Button variant="outline" className="min-h-11" onClick={() => { setActiveTab("patients"); setShowNotes(true); }}><FileText className="w-4 h-4 mr-2" />Notes des cas</Button>
             </div>
             {hasPortfolioActivity && <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
