@@ -305,6 +305,9 @@ html.dark,
 .dark .text-popover-foreground { color: var(--color-foreground) !important; }
 .dark .text-muted-foreground { color: var(--color-muted-foreground) !important; }
 .dark .border-border { border-color: var(--color-border) !important; }
+.dark [data-slot="tabs-list"] { background-color: var(--color-muted) !important; color: var(--color-muted-foreground) !important; }
+.dark [data-slot="tabs-trigger"] { color: var(--color-muted-foreground) !important; }
+.dark [data-slot="tabs-trigger"][data-state="active"] { background-color: var(--color-card) !important; color: var(--color-foreground) !important; border-color: var(--color-border) !important; }
 .dark .bg-white { background-color: var(--color-card) !important; }
 .dark [class*="bg-white/"] { background-color: color-mix(in srgb, var(--color-card) 92%, transparent) !important; }
 .dark .bg-gray-50 { background-color: var(--color-background) !important; }
