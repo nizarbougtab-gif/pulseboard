@@ -28,7 +28,7 @@ export default function BottomNav({ serviceId, activeServiceTab, onServiceTabCha
       <div className="mx-auto flex w-full max-w-7xl">
       {personalItems.map(({ icon: Icon, label, path }) => {
         const active = location === path || (path !== "/hall" && location.startsWith(path));
-        return <button key={label} onClick={() => navigate(path)} aria-current={active ? "page" : undefined} className={`min-h-14 flex-1 flex flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors ${active ? "text-[var(--pulseboard-green)]" : "text-muted-foreground"}`}><Icon className="w-5 h-5"/>{label}</button>;
+        return <button key={label} onClick={() => navigate(path)} aria-current={active ? "page" : undefined} className={`min-h-14 flex-1 mx-1 my-1 rounded-lg flex flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors ${active ? "bg-[var(--pulseboard-green-light)] text-[var(--pulseboard-green)]" : "text-muted-foreground"}`}><Icon className="w-5 h-5"/>{label}</button>;
       })}
       </div>
     </nav>;
@@ -61,7 +61,7 @@ export default function BottomNav({ serviceId, activeServiceTab, onServiceTabCha
             key={label}
             onClick={() => tab ? onServiceTabChange?.(tab) : path && navigate(path)}
             className={`min-h-14 flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors ${
-              active ? "text-[var(--pulseboard-green)]" : "text-muted-foreground"
+              active ? "bg-[var(--pulseboard-green-light)] text-[var(--pulseboard-green)]" : "text-muted-foreground"
             }`}
           >
             <Icon className="w-5 h-5" />
